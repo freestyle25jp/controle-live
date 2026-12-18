@@ -1,98 +1,216 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-BR">
 <head>
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="3F Fagner">
+<link rel="manifest" href="/controle-live/3f-fagner/manifest.json">
+<link rel="apple-touch-icon" href="/controle-live/icon-192.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Controle Live — Overlay</title>
+<title>3F Fagner — Painel</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    background: transparent;
-    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    background: #0d1117;
     color: #ffffff;
-    padding: 10px;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    padding: 16px;
   }
 
-  .hud {
-    display: inline-flex;
-    align-items: center;
-    gap: 16px;
-    background: rgba(15, 18, 25, 0.86);
-    border: 2px solid #00e676;
+  .header {
+    font-size: 14px;
+    color: #8b949e;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .preview {
+    background: #161b22;
+    border: 1px solid #30363d;
     border-radius: 12px;
-    padding: 10px 18px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
-  }
-
-  .stat {
+    padding: 16px;
+    margin-bottom: 16px;
     display: flex;
-    flex-direction: column;
+    justify-content: space-around;
+    text-align: center;
   }
 
   .label {
-    font-size: 11px;
+    font-size: 12px;
     text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #a0aab8;
-    font-weight: 700;
+    color: #8b949e;
+    display: block;
+    margin-bottom: 4px;
   }
 
-  .value {
-    font-size: 26px;
+  .num {
+    font-size: 28px;
     font-weight: 900;
-    line-height: 1.1;
   }
 
-  .value.money {
+  .num.money {
     color: #00e676;
   }
 
-  .divider {
-    width: 1px;
-    height: 36px;
-    background: rgba(255, 255, 255, 0.2);
+  .row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  button {
+    flex: 1;
+    padding: 18px 12px;
+    font-size: 18px;
+    font-weight: 800;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #238636;
+    color: #ffffff;
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
+
+  button.secondary {
+    background: #21262d;
+    border: 1px solid #30363d;
+  }
+
+  button.danger {
+    background: #da3633;
+  }
+
+  input {
+    flex: 2;
+    padding: 14px;
+    font-size: 18px;
+    border-radius: 10px;
+    border: 1px solid #30363d;
+    background: #161b22;
+    color: #ffffff;
+  }
+
+  .status {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #8b949e;
+    text-align: center;
   }
 </style>
 </head>
 <body>
-  <div class="hud">
-    <div class="stat">
+  <div class="header">Canal: <strong>GTA-Delivery</strong></div>
+  <div class="preview">
+    <div>
       <span class="label">Entregas</span>
-      <span class="value" id="deliveries">0</span>
+      <span class="num" id="deliveries">0</span>
     </div>
-    <div class="divider"></div>
-    <div class="stat">
+    <div>
       <span class="label">Ganhos</span>
-      <span class="value money" id="earnings">R$ 0,00</span>
+      <span class="num money" id="earnings">R$ 0,00</span>
     </div>
   </div>
 
+  <div class="row">
+    <button onclick="addDelivery(1)">+1 Entrega</button>
+    <button class="secondary" onclick="addDelivery(-1)">-1</button>
+  </div>
+
+  <div class="row">
+    <button class="secondary" onclick="addMoney(7)">+R$ 7</button>
+    <button class="secondary" onclick="addMoney(10)">+R$ 10</button>
+    <button class="secondary" onclick="addMoney(15)">+R$ 15</button>
+  </div>
+
+  <div class="row">
+    <input type="number" id="customAmount" step="0.01" placeholder="Ex: 12.50">
+    <button onclick="addCustom()">Somar</button>
+  </div>
+
+  <div class="row">
+    <button class="danger" onclick="resetAll()">Zerar Turno</button>
+  </div>
+
+  <div class="status" id="status">Ligando ao Firebase...</div>
+
 <script>
-  const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/controle-live.json";
+  const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
+  let state = { deliveries: 0, earnings: 0 };
 
-  function render(data) {
-    const deliveries = Number(data?.deliveries || 0);
-    const earnings = Number(data?.earnings || 0);
-
-    document.getElementById("deliveries").textContent = deliveries;
+  function render() {
+    document.getElementById("deliveries").textContent = state.deliveries;
     document.getElementById("earnings").textContent =
-      earnings.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      state.earnings.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   }
 
-  async function syncState() {
+  async function loadInitial() {
     try {
       const res = await fetch(`${DB_URL}?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) return;
       const data = await res.json();
-      render(data);
+      if (data) {
+        state.deliveries = Number(data.deliveries || 0);
+        state.earnings = Number(data.earnings || 0);
+      }
+      render();
+      document.getElementById("status").textContent = "Sincronizado (GTA-Delivery)";
     } catch (err) {
-      console.error("Erro ao sincronizar overlay:", err);
+      document.getElementById("status").textContent = "Falha ao carregar dados";
     }
   }
 
-  syncState();
-  setInterval(syncState, 1500);
+  async function pushState() {
+    render();
+    try {
+      await fetch(DB_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state)
+      });
+      document.getElementById("status").textContent = "Atualizado em tempo real";
+    } catch (err) {
+      document.getElementById("status").textContent = "Erro ao enviar atualização";
+    }
+  }
+
+  function addDelivery(n) {
+    state.deliveries = Math.max(0, state.deliveries + n);
+    pushState();
+  }
+
+  function addMoney(val) {
+    state.earnings = Math.max(0, +(state.earnings + val).toFixed(2));
+    pushState();
+  }
+
+  function addCustom() {
+    const input = document.getElementById("customAmount");
+    const val = parseFloat(String(input.value).replace(",", "."));
+    if (!isNaN(val)) {
+      addMoney(val);
+      input.value = "";
+    }
+  }
+
+  function resetAll() {
+    if (confirm("Zerar entregas e ganhos do turno?")) {
+      state = { deliveries: 0, earnings: 0 };
+      pushState();
+    }
+  }
+
+  loadInitial();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/controle-live/3f-fagner/sw.js").catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
