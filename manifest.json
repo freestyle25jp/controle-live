@@ -1,0 +1,23 @@
+{
+  "name": "Controle Live",
+  "short_name": "Controle Live",
+  "description": "Painel remoto de entregas e ganhos para lives",
+  "start_url": "/controle-live/admin.html",
+  "scope": "/controle-live/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
