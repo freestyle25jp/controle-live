@@ -4,12 +4,12 @@
 <meta name="theme-color" content="#0d1117">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="3F Fagner">
-<link rel="manifest" href="/controle-live/3f-fagner/manifest.json">
-<link rel="apple-touch-icon" href="/controle-live/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="GTA Delivery">
+<link rel="manifest" href="/controle-live/GTA-Delivery/manifest.json">
+<link rel="apple-touch-icon" href="/controle-live/GTA-Delivery/icon-192.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3F Fagner — Painel</title>
+<title>GTA Delivery — Painel</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -105,7 +105,7 @@
 </style>
 </head>
 <body>
-  <div class="header">Canal: <strong>GTA-Delivery</strong></div>
+  <div class="header">Canal: <strong>GTA Delivery</strong></div>
   <div class="preview">
     <div>
       <span class="label">Entregas</span>
@@ -158,7 +158,7 @@
         state.earnings = Number(data.earnings || 0);
       }
       render();
-      document.getElementById("status").textContent = "Sincronizado (GTA-Delivery)";
+      document.getElementById("status").textContent = "Sincronizado (GTA Delivery)";
     } catch (err) {
       document.getElementById("status").textContent = "Falha ao carregar dados";
     }
@@ -208,7 +208,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/controle-live/3f-fagner/sw.js").catch(() => {});
+      navigator.serviceWorker.register("/controle-live/GTA-Delivery/sw.js").catch(() => {});
     });
   }
 </script>
