@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt">
 <head>
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Controle Live">
+<link rel="manifest" href="/controle-live/manifest.json">
+<link rel="apple-touch-icon" href="/controle-live/icon-192.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Controle Live — Painel</title>
@@ -191,6 +197,12 @@
   }
 
   loadInitial();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/controle-live/sw.js").catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
