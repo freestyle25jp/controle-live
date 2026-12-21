@@ -1,4 +1,106 @@
-const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTA Delivery — Overlay</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: transparent;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    color: #ffffff;
+    padding: 10px;
+    overflow: hidden;
+  }
+
+  .hud {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(15, 18, 25, 0.86);
+    border: 2px solid #00e676;
+    border-radius: 12px;
+    padding: 10px 18px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #a0aab8;
+    font-weight: 700;
+  }
+
+  .value {
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+
+  .value.money {
+    color: #00e676;
+  }
+
+  .divider {
+    width: 1px;
+    height: 36px;
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  /* Alerta centralizado (Mission Passed) */
+  .alert-layer {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 999;
+  }
+
+  .alert-layer.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .alert-layer img {
+    max-width: min(85vw, 720px);
+    max-height: 75vh;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.8));
+  }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div class="stat">
+      <span class="label">Entregas</span>
+      <span class="value" id="deliveries">0</span>
+    </div>
+    <div class="divider"></div>
+    <div class="stat">
+      <span class="label">Ganhos</span>
+      <span class="value money" id="earnings">R$ 0,00</span>
+    </div>
+  </div>
+
+  <div class="alert-layer" id="alertLayer" aria-hidden="true">
+    <img src="./mission-passed.png" alt="Mission Passed">
+  </div>
+
+<script>
+  const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
   const ALERT_SOUND_URL = "./mission-passed.mp3";
   const MONEY_SOUND_URL = "./money-soundfx.mp3";
   const ALERT_DURATION_MS = 4500;
@@ -60,7 +162,6 @@ const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Deli
     if (deliveryIncreased) {
       showAlert();
     } else if (earningsIncreased) {
-      // Evita sobrepor os dois áudios no mesmo clique caso ambos subam juntos
       playSound(moneyAudio, "money");
     }
 
@@ -81,3 +182,6 @@ const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Deli
 
   syncState();
   setInterval(syncState, 1500);
+</script>
+</body>
+</html>
