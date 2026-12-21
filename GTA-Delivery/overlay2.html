@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="data:,">
 <title>GTA Delivery — Alerta</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -46,30 +45,19 @@
     <img src="./mission-passed.png" alt="Mission Passed">
   </div>
 
+  <audio id="sfx" src="./mission-passed.mp3" preload="auto"></audio>
+
 <script>
   const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
   let lastDeliveries = null;
   let alertTimer = null;
-  let audioUnlocked = false;
-
-  function unlockAudio() {
-    if (audioUnlocked) return;
-    const probe = new Audio("./mission-passed.mp3");
-    probe.volume = 0;
-    probe.play().then(() => {
-      probe.pause();
-      audioUnlocked = true;
-    }).catch(() => {});
-  }
-
-  document.addEventListener("pointerdown", unlockAudio, { once: true });
-  document.addEventListener("keydown", unlockAudio, { once: true });
 
   function playSfx() {
-    const sfx = new Audio(`./mission-passed.mp3?t=${Date.now()}`);
-    sfx.volume = 1;
-    sfx.play().catch((err) => {
-      console.warn("Falha ao tocar mission-passed.mp3:", err);
+    const audio = document.getElementById("sfx");
+    if (!audio) return;
+    audio.currentTime = 0;
+    audio.play().catch((err) => {
+      console.warn("Áudio bloqueado pelo navegador/widget:", err);
     });
   }
 
