@@ -53,11 +53,10 @@
   let alertTimer = null;
 
   function playSfx() {
-    const audio = document.getElementById("sfx");
-    if (!audio) return;
-    audio.currentTime = 0;
-    audio.play().catch((err) => {
-      console.warn("Áudio bloqueado pelo navegador/widget:", err);
+    const sfx = new Audio(`./mission-passed.mp3?t=${Date.now()}`);
+    sfx.volume = 1;
+    sfx.play().catch((err) => {
+      console.warn("Falha ao tocar mission-passed.mp3:", err);
     });
   }
 
