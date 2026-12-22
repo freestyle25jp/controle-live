@@ -5,491 +5,309 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
 <title>GTA Delivery — Overlay</title>
-
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html, body {
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-  color: #ffffff;
-  overflow: hidden;
-}
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    color: #ffffff;
+    overflow: hidden;
+  }
 
-body {
-  padding: 10px;
-}
+  body {
+    padding: 10px;
+  }
 
-/* HUD */
+  /* Borda gradiente GTA VI / Vice City + sombra dura */
+  .hud-frame {
+    position: relative;
+    z-index: 2;
+    display: inline-block;
+    padding: 3px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #8b5cf6 0%, #ec4899 52%, #f59e0b 100%);
+    box-shadow: 6px 6px 0px rgba(0, 0, 0, 0.92);
+  }
 
-.hud {
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
-  background: rgba(15, 18, 25, 0.86);
-  border: 2px solid #00e676;
-  border-radius: 12px;
-  padding: 10px 18px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
-}
+  .hud {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    background: #1d1a27;
+    border-radius: 2px;
+    padding: 10px 22px 12px 18px;
+  }
 
-.stat {
-  display: flex;
-  flex-direction: column;
-}
+  .tag {
+    position: absolute;
+    top: 6px;
+    right: 12px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.42);
+    pointer-events: none;
+  }
 
-.label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #a0aab8;
-  font-weight: 700;
-}
+  .stat {
+    display: flex;
+    flex-direction: column;
+  }
 
-.value {
-  font-size: 26px;
-  font-weight: 900;
-  line-height: 1.1;
-}
+  .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #d6d3e6;
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
 
-.value.money {
-  color: #00e676;
-  transition: transform 0.2s ease, color 0.2s ease;
-}
+  .value {
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: 0.4px;
+    text-shadow: 2px 2px 0px #000000;
+  }
 
-.value.money.flash {
-  color: #ffe066;
-  transform: scale(1.14);
-  text-shadow: 0 0 14px rgba(255, 224, 102, 0.9);
-}
+  .value.money {
+    color: #34f57a;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
 
-.divider {
-  width: 1px;
-  height: 36px;
-  background: rgba(255, 255, 255, 0.2);
-}
+  .value.money.flash {
+    color: #ffe066;
+    transform: scale(1.14);
+    text-shadow: 2px 2px 0px #000000, 0 0 14px rgba(255, 224, 102, 0.95);
+  }
 
-/* MISSION PASSED */
+  .divider {
+    width: 2px;
+    height: 44px;
+    margin: 0 2px;
+    background: linear-gradient(180deg, rgba(236, 72, 153, 0.45), rgba(245, 158, 11, 0.75));
+  }
 
-#alert {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(0.85);
-  transition: opacity 0.35s ease, transform 0.35s ease;
-}
+  /* Alerta centralizado: Mission Passed */
+  #alert {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.85);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
 
-#alert.show {
-  opacity: 1;
-  transform: scale(1);
-}
+  #alert.show {
+    opacity: 1;
+    transform: scale(1);
+  }
 
-#alert img {
-  max-width: 75vw;
-  max-height: 45vh;
-  width: auto;
-  height: auto;
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
-}
+  #alert img {
+    max-width: 75vw;
+    max-height: 45vh;
+    width: auto;
+    height: auto;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
+  }
 
-/* LIKE ANIMADO */
+  /* Alerta secundario: GIF de Like */
+  #like-alert {
+    position: fixed;
+    right: 28px;
+    bottom: 28px;
+    z-index: 9;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
 
-#like-alert {
-  position: fixed;
-  left: 50%;
-  bottom: 50%;
-  z-index: 9;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, 18px) scale(0.92);
-  transition: opacity 0.35s ease, transform 0.35s ease;
-}
+  #like-alert.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 
-#like-alert.show {
-  opacity: 1;
-  transform: translate(-50%, 0) scale(1);
-}
-
-#like-alert img {
-  max-width: 280px;
-  max-height: 220px;
-  width: auto;
-  height: auto;
-  border-radius: 12px;
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
-}
+  #like-alert img {
+    max-width: 280px;
+    max-height: 220px;
+    width: auto;
+    height: auto;
+    border-radius: 12px;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
+  }
 </style>
 </head>
-
 <body>
-
-<!-- HUD -->
-
-<div class="hud">
-
-  <div class="stat">
-    <span class="label">Entregas</span>
-    <span class="value" id="deliveries">0</span>
+  <div class="hud-frame">
+    <div class="hud">
+      <span class="tag">GTA DELIVERY</span>
+      <div class="stat">
+        <span class="label">Entregas</span>
+        <span class="value" id="deliveries">0</span>
+      </div>
+      <div class="divider"></div>
+      <div class="stat">
+        <span class="label">Ganhos</span>
+        <span class="value money" id="earnings">R$ 0,00</span>
+      </div>
+    </div>
   </div>
 
-  <div class="divider"></div>
-
-  <div class="stat">
-    <span class="label">Ganhos</span>
-    <span class="value money" id="earnings">R$ 0,00</span>
+  <div id="alert">
+    <img src="./mission-passed.png" alt="Mission Passed">
   </div>
 
-</div>
-
-<!-- MISSION PASSED -->
-
-<div id="alert">
-  <img src="./mission-passed.png" alt="Mission Passed">
-</div>
-
-<!-- LIKE ANIMADO -->
-
-<div id="like-alert">
-  <img id="like-gif" src="./like.png" alt="Deixe o like">
-</div>
-
+  <div id="like-alert">
+    <img id="like-gif" src="./like.gif" alt="Deixe o like">
+  </div>
 
 <script>
+  const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
 
-// ==========================================
-// CONFIGURAÇÕES
-// ==========================================
+  // Configuracao do GIF de like (em milissegundos)
+  const LIKE_MIN_DELAY_MS = 4 * 60 * 1000; // 4 min
+  const LIKE_MAX_DELAY_MS = 9 * 60 * 1000; // 9 min
+  const LIKE_SHOW_MS = 6000;               // 6 s na tela
 
-const DB_URL =
-"https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
+  let lastDeliveries = null;
+  let lastEarnings = null;
+  let alertTimer = null;
+  let moneyFlashTimer = null;
+  let moneySfxTimer = null;
+  let likeTimer = null;
+  let likeHideTimer = null;
+  let audioUnlocked = false;
+  let isMissionAlertActive = false;
 
-// Intervalo aleatório do Like (ajuste para o intervalo desejado em ms)
-const LIKE_MIN_DELAY_MS = 60000;
-const LIKE_MAX_DELAY_MS = 180000;
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    const probe = new Audio("./mission-passed.mp3");
+    probe.volume = 0;
+    probe.play().then(() => {
+      probe.pause();
+      audioUnlocked = true;
+    }).catch(() => {});
+  }
 
-// Tempo de exibição do Like
-const LIKE_SHOW_MS = 6000;
+  document.addEventListener("pointerdown", unlockAudio, { once: true });
+  document.addEventListener("keydown", unlockAudio, { once: true });
 
-// Tempo do Mission Passed
-const MISSION_SHOW_MS = 4000;
+  function playSfx(file, label) {
+    const sfx = new Audio(`./${file}?t=${Date.now()}`);
+    sfx.volume = 1;
+    sfx.play().catch((err) => {
+      console.warn(`Falha ao tocar ${label}:`, err);
+    });
+  }
 
-// Atraso do dinheiro após uma entrega
-const MONEY_DELAY_AFTER_DELIVERY = 1200;
+  function flashEarnings() {
+    const el = document.getElementById("earnings");
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+    clearTimeout(moneyFlashTimer);
+    moneyFlashTimer = setTimeout(() => {
+      el.classList.remove("flash");
+    }, 1200);
+  }
 
-// Sincronização Firebase
-const SYNC_INTERVAL_MS = 1500;
+  function playMoneySfx(delayMs = 0) {
+    clearTimeout(moneySfxTimer);
+    moneySfxTimer = setTimeout(() => {
+      flashEarnings();
+      playSfx("money-soundfx.mp3", "money-soundfx.mp3");
+    }, delayMs);
+  }
 
+  function showAlert() {
+    const el = document.getElementById("alert");
+    isMissionAlertActive = true;
+    el.classList.add("show");
+    playSfx("mission-passed.mp3", "mission-passed.mp3");
+    clearTimeout(alertTimer);
+    alertTimer = setTimeout(() => {
+      el.classList.remove("show");
+      isMissionAlertActive = false;
+    }, 4000);
+  }
 
-// ==========================================
-// ELEMENTOS
-// ==========================================
-
-const deliveryElement = document.getElementById("deliveries");
-const earningsElement = document.getElementById("earnings");
-const alertElement = document.getElementById("alert");
-const likeElement = document.getElementById("like-alert");
-const likeImage = document.getElementById("like-gif");
-
-
-// ==========================================
-// VERIFICAÇÃO DAS IMAGENS
-// ==========================================
-
-document.querySelector("#alert img").addEventListener("error", () => {
-  console.error("Erro ao carregar mission-passed.png");
-});
-
-likeImage.addEventListener("error", () => {
-  console.error("Erro ao carregar like.png");
-});
-
-likeImage.addEventListener("load", () => {
-  console.log("Imagem Like carregada.");
-});
-
-
-// ==========================================
-// VARIÁVEIS
-// ==========================================
-
-let lastDeliveries = null;
-let lastEarnings = null;
-let hasInitializedHud = false;
-
-let alertTimer = null;
-let moneyFlashTimer = null;
-let moneySfxTimer = null;
-
-let likeTimer = null;
-let likeHideTimer = null;
-
-let isLikeVisible = false;
-let isSyncing = false;
-let syncTimeoutId = null;
-
-
-// ==========================================
-// SISTEMA DE ÁUDIO
-// ==========================================
-
-const sounds = {
-  mission: new Audio("./mission-passed.mp3"),
-  money: new Audio("./money-soundfx.mp3")
-};
-
-const audioUnlockedState = {
-  mission: false,
-  money: false
-};
-
-sounds.mission.preload = "auto";
-sounds.money.preload = "auto";
-sounds.mission.volume = 1;
-sounds.money.volume = 1;
-
-
-// ==========================================
-// DESBLOQUEIO DE ÁUDIO (INDEPENDENTE)
-// ==========================================
-
-async function unlockAudio() {
-  const entries = Object.entries(sounds);
-
-  await Promise.all(entries.map(async ([name, audio]) => {
-    if (audioUnlockedState[name]) return;
-
-    audio.muted = true;
-    try {
-      const promise = audio.play();
-      if (promise) {
-        await promise;
-      }
-      audio.pause();
-      audio.currentTime = 0;
-      audio.muted = false;
-      audioUnlockedState[name] = true;
-    } catch (error) {
-      audio.muted = false;
-      console.warn(`Falha ao liberar áudio (${name}):`, error);
+  function showLikeGif() {
+    if (isMissionAlertActive) {
+      clearTimeout(likeTimer);
+      likeTimer = setTimeout(showLikeGif, 5000);
+      return;
     }
-  }));
 
-  if (audioUnlockedState.mission && audioUnlockedState.money) {
-    console.log("Sistema de áudio liberado.");
-  }
-}
+    const wrap = document.getElementById("like-alert");
+    const img = document.getElementById("like-gif");
 
-document.addEventListener("pointerdown", unlockAudio, true);
-document.addEventListener("keydown", unlockAudio, true);
+    img.src = `./like.gif?t=${Date.now()}`;
+    wrap.classList.add("show");
 
-
-// ==========================================
-// REPRODUÇÃO DE ÁUDIO
-// ==========================================
-
-function playSfx(soundName) {
-  const audio = sounds[soundName];
-
-  if (!audio) {
-    console.error("Áudio não encontrado:", soundName);
-    return;
+    clearTimeout(likeHideTimer);
+    likeHideTimer = setTimeout(() => {
+      wrap.classList.remove("show");
+      scheduleNextLike();
+    }, LIKE_SHOW_MS);
   }
 
-  if (!audioUnlockedState[soundName]) {
-    console.warn("Áudio ainda não liberado:", soundName);
-    return;
+  function scheduleNextLike() {
+    clearTimeout(likeTimer);
+    const delay = LIKE_MIN_DELAY_MS + Math.random() * (LIKE_MAX_DELAY_MS - LIKE_MIN_DELAY_MS);
+    likeTimer = setTimeout(showLikeGif, delay);
   }
 
-  audio.pause();
-  audio.currentTime = 0;
+  function render(data) {
+    const deliveries = Number(data?.deliveries || 0);
+    const earnings = Number(data?.earnings || 0);
 
-  audio.play().then(() => {
-    console.log("Reproduzindo:", soundName);
-  }).catch(error => {
-    console.error("Erro ao reproduzir:", soundName, error);
-  });
-}
+    document.getElementById("deliveries").textContent = deliveries;
+    document.getElementById("earnings").textContent =
+      earnings.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+    const deliveryIncreased = lastDeliveries !== null && deliveries > lastDeliveries;
+    const earningsIncreased = lastEarnings !== null && earnings > lastEarnings;
 
-// ==========================================
-// FLASH DO DINHEIRO
-// ==========================================
+    if (deliveryIncreased) {
+      showAlert();
+    }
 
-function flashEarnings() {
-  earningsElement.classList.remove("flash");
-  void earningsElement.offsetWidth;
-  earningsElement.classList.add("flash");
+    if (earningsIncreased) {
+      playMoneySfx(deliveryIncreased ? 1200 : 0);
+    }
 
-  clearTimeout(moneyFlashTimer);
-  moneyFlashTimer = setTimeout(() => {
-    earningsElement.classList.remove("flash");
-  }, 1200);
-}
-
-
-// ==========================================
-// ÁUDIO DO DINHEIRO
-// ==========================================
-
-function playMoneySfx(delayMs = 0) {
-  clearTimeout(moneySfxTimer);
-  moneySfxTimer = setTimeout(() => {
-    flashEarnings();
-    playSfx("money");
-  }, delayMs);
-}
-
-
-// ==========================================
-// MISSION PASSED (NÃO INTERFERE NO LIKE)
-// ==========================================
-
-function showAlert() {
-  alertElement.classList.add("show");
-  playSfx("mission");
-
-  clearTimeout(alertTimer);
-  alertTimer = setTimeout(() => {
-    alertElement.classList.remove("show");
-  }, MISSION_SHOW_MS);
-}
-
-
-// ==========================================
-// EXIBIR LIKE ANIMADO (INDEPENDENTE)
-// ==========================================
-
-function showLikeGif() {
-  clearTimeout(likeHideTimer);
-
-  likeElement.classList.add("show");
-  isLikeVisible = true;
-
-  likeHideTimer = setTimeout(() => {
-    likeElement.classList.remove("show");
-    isLikeVisible = false;
-    scheduleNextLike();
-  }, LIKE_SHOW_MS);
-}
-
-
-// ==========================================
-// AGENDAMENTO ALEATÓRIO DO LIKE
-// ==========================================
-
-function scheduleNextLike() {
-  clearTimeout(likeTimer);
-
-  const min = Math.min(LIKE_MIN_DELAY_MS, LIKE_MAX_DELAY_MS);
-  const max = Math.max(LIKE_MIN_DELAY_MS, LIKE_MAX_DELAY_MS);
-  const delay = min + Math.random() * (max - min);
-
-  console.log("Próximo Like em:", (delay / 1000).toFixed(1), "s");
-
-  likeTimer = setTimeout(showLikeGif, delay);
-}
-
-
-// ==========================================
-// ATUALIZAÇÃO DO HUD
-// ==========================================
-
-function render(data) {
-  if (!data || typeof data !== "object") {
-    console.warn("Dados do Firebase vazios ou inválidos:", data);
-    return;
-  }
-
-  const deliveries = Number(data.deliveries ?? 0);
-  const earnings = Number(data.earnings ?? 0);
-
-  if (!Number.isFinite(deliveries) || !Number.isFinite(earnings)) {
-    console.error("Dados inválidos do Firebase.");
-    return;
-  }
-
-  deliveryElement.textContent = deliveries;
-  earningsElement.textContent = earnings.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL"
-  });
-
-  if (!hasInitializedHud) {
     lastDeliveries = deliveries;
     lastEarnings = earnings;
-    hasInitializedHud = true;
-    console.log("HUD inicializado.");
-    return;
   }
 
-  const deliveryIncreased = deliveries > lastDeliveries;
-  const earningsIncreased = earnings > lastEarnings;
-
-  if (deliveryIncreased) {
-    showAlert();
-  }
-
-  if (earningsIncreased) {
-    const delay = deliveryIncreased ? MONEY_DELAY_AFTER_DELIVERY : 0;
-    playMoneySfx(delay);
-  }
-
-  lastDeliveries = deliveries;
-  lastEarnings = earnings;
-}
-
-
-// ==========================================
-// FIREBASE (POLLING SEM SOBREPOSIÇÃO)
-// ==========================================
-
-async function syncState() {
-  if (isSyncing) return;
-  isSyncing = true;
-
-  try {
-    const response = await fetch(`${DB_URL}?t=${Date.now()}`, {
-      cache: "no-store"
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+  async function syncState() {
+    try {
+      const res = await fetch(`${DB_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      render(data);
+    } catch (err) {
+      console.error("Erro ao sincronizar overlay:", err);
     }
-
-    const data = await response.json();
-    render(data);
-  } catch (error) {
-    console.error("Erro Firebase:", error);
-  } finally {
-    isSyncing = false;
-    clearTimeout(syncTimeoutId);
-    syncTimeoutId = setTimeout(syncState, SYNC_INTERVAL_MS);
   }
-}
 
-
-// ==========================================
-// INICIALIZAÇÃO
-// ==========================================
-
-console.log("GTA Delivery Overlay iniciado.");
-syncState();
-scheduleNextLike();
-
+  syncState();
+  setInterval(syncState, 1500);
+  scheduleNextLike();
 </script>
-
 </body>
 </html>
+```[cite: 11]
+
+Depois do commit e do deploy do GitHub Pages, faça `Ctrl + F5` (ou atualize o widget no PRISM Live) para quebrar o cache do `sw.js`.
