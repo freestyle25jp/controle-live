@@ -1,0 +1,668 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>GTA Delivery — Overlay</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+body {
+  padding: 10px;
+}
+
+.hud {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(15, 18, 25, 0.86);
+  border: 2px solid #00e676;
+  border-radius: 12px;
+  padding: 10px 18px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #a0aab8;
+  font-weight: 700;
+}
+
+.value {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.value.money {
+  color: #00e676;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.value.money.flash {
+  color: #ffe066;
+  transform: scale(1.14);
+  text-shadow: 0 0 14px rgba(255, 224, 102, 0.9);
+}
+
+.divider {
+  width: 1px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* MISSION PASSED */
+
+#alert {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#alert.show {
+  opacity: 1;
+  transform: scale(1);
+}
+
+#alert img {
+  max-width: 75vw;
+  max-height: 45vh;
+  width: auto;
+  height: auto;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
+}
+
+/* GIF DE LIKE */
+
+#like-alert {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(18px) scale(0.92);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#like-alert.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+#like-alert img {
+  max-width: 280px;
+  max-height: 220px;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
+}
+</style>
+</head>
+
+<body>
+
+<div class="hud">
+
+  <div class="stat">
+    <span class="label">Entregas</span>
+    <span class="value" id="deliveries">0</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="stat">
+    <span class="label">Ganhos</span>
+    <span class="value money" id="earnings">R$ 0,00</span>
+  </div>
+
+</div>
+
+<!-- ALERTA MISSION PASSED -->
+<div id="alert">
+  <img src="./mission-passed.png" alt="Mission Passed">
+</div>
+
+<!-- ALERTA GIF LIKE -->
+<div id="like-alert">
+  <img id="like-gif" src="./like.gif" alt="Deixe o like">
+</div>
+
+<script>
+
+// ==========================================
+// CONFIGURAÇÕES
+// ==========================================
+
+const DB_URL =
+"https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
+
+// GIF LIKE
+const LIKE_MIN_DELAY_MS = 4 * 60 * 1000;
+const LIKE_MAX_DELAY_MS = 9 * 60 * 1000;
+const LIKE_SHOW_MS = 6000;
+
+// TEMPO DO MISSION PASSED
+const MISSION_SHOW_MS = 4000;
+
+// ATRASO DO MONEY QUANDO HÁ ENTREGA
+const MONEY_DELAY_AFTER_DELIVERY = 1200;
+
+// INTERVALO FIREBASE
+const SYNC_INTERVAL_MS = 1500;
+
+
+// ==========================================
+// ESTADOS
+// ==========================================
+
+let lastDeliveries = null;
+let lastEarnings = null;
+
+let alertTimer = null;
+let moneyFlashTimer = null;
+
+let likeTimer = null;
+let likeHideTimer = null;
+
+let isMissionAlertActive = false;
+let audioUnlocked = false;
+let isSyncing = false;
+
+
+// ==========================================
+// ELEMENTOS
+// ==========================================
+
+const deliveryElement =
+document.getElementById("deliveries");
+
+const earningsElement =
+document.getElementById("earnings");
+
+const alertElement =
+document.getElementById("alert");
+
+const likeElement =
+document.getElementById("like-alert");
+
+const likeImage =
+document.getElementById("like-gif");
+
+
+// ==========================================
+// PRÉ-CARREGAMENTO DE IMAGENS
+// ==========================================
+
+const missionImage = new Image();
+missionImage.src = "./mission-passed.png";
+
+const likePreload = new Image();
+likePreload.src = "./like.gif";
+
+missionImage.onerror = () => {
+  console.error("Erro ao carregar mission-passed.png");
+};
+
+likePreload.onerror = () => {
+  console.error("Erro ao carregar like.gif");
+};
+
+
+// ==========================================
+// SISTEMA DE ÁUDIO
+// ==========================================
+
+// Cada efeito possui seus próprios canais.
+// Isso permite que os sons sejam reproduzidos
+// independentemente uns dos outros.
+
+function createAudioPool(filename, quantity = 4) {
+
+  const pool = [];
+
+  for (let i = 0; i < quantity; i++) {
+
+    const audio = new Audio("./" + filename);
+
+    audio.preload = "auto";
+    audio.volume = 1;
+
+    audio.addEventListener("error", () => {
+      console.error("Erro ao carregar áudio:", filename);
+    });
+
+    pool.push(audio);
+  }
+
+  return {
+    pool: pool,
+    index: 0
+  };
+}
+
+const sounds = {
+  mission: createAudioPool("mission-passed.mp3"),
+  money: createAudioPool("money-soundfx.mp3")
+};
+
+
+// ==========================================
+// DESBLOQUEIO DE ÁUDIO
+// ==========================================
+
+function unlockAudio() {
+
+  if (audioUnlocked) return;
+
+  audioUnlocked = true;
+
+  Object.values(sounds).forEach(sound => {
+
+    sound.pool.forEach(audio => {
+
+      const previousVolume = audio.volume;
+
+      audio.volume = 0;
+
+      audio.play().then(() => {
+
+        audio.pause();
+        audio.currentTime = 0;
+        audio.volume = previousVolume;
+
+      }).catch(error => {
+
+        audio.volume = previousVolume;
+
+        console.warn(
+          "Não foi possível desbloquear áudio:",
+          error
+        );
+
+      });
+
+    });
+
+  });
+
+  console.log("Sistema de áudio inicializado.");
+
+}
+
+document.addEventListener(
+  "pointerdown",
+  unlockAudio,
+  { once: true, capture: true }
+);
+
+document.addEventListener(
+  "keydown",
+  unlockAudio,
+  { once: true, capture: true }
+);
+
+
+// ==========================================
+// REPRODUÇÃO DOS EFEITOS SONOROS
+// ==========================================
+
+function playSfx(soundName) {
+
+  const sound = sounds[soundName];
+
+  if (!sound) {
+    console.error("Efeito sonoro inexistente:", soundName);
+    return;
+  }
+
+  // Seleciona o próximo canal disponível.
+  const audio = sound.pool[sound.index];
+
+  sound.index = (sound.index + 1) % sound.pool.length;
+
+  audio.pause();
+  audio.currentTime = 0;
+  audio.volume = 1;
+
+  audio.play().then(() => {
+
+    console.log("Áudio reproduzido:", soundName);
+
+  }).catch(error => {
+
+    console.error(
+      "Falha ao reproduzir áudio:",
+      soundName,
+      error
+    );
+
+  });
+
+}
+
+
+// ==========================================
+// ANIMAÇÃO DO DINHEIRO
+// ==========================================
+
+function flashEarnings() {
+
+  earningsElement.classList.remove("flash");
+
+  void earningsElement.offsetWidth;
+
+  earningsElement.classList.add("flash");
+
+  clearTimeout(moneyFlashTimer);
+
+  moneyFlashTimer = setTimeout(() => {
+
+    earningsElement.classList.remove("flash");
+
+  }, 1200);
+
+}
+
+
+// ==========================================
+// EFEITO SONORO DO DINHEIRO
+// ==========================================
+
+function playMoneySfx(delayMs = 0) {
+
+  // Não cancela sons anteriores.
+  // Cada aumento de dinheiro terá sua reprodução.
+
+  setTimeout(() => {
+
+    flashEarnings();
+
+    playSfx("money");
+
+  }, delayMs);
+
+}
+
+
+// ==========================================
+// MISSION PASSED
+// ==========================================
+
+function showAlert() {
+
+  isMissionAlertActive = true;
+
+  alertElement.classList.add("show");
+
+  // Reproduz o áudio da missão.
+  playSfx("mission");
+
+  // Se o GIF estiver aparecendo, ele será ocultado.
+  clearTimeout(likeHideTimer);
+
+  likeElement.classList.remove("show");
+
+  clearTimeout(alertTimer);
+
+  alertTimer = setTimeout(() => {
+
+    alertElement.classList.remove("show");
+
+    isMissionAlertActive = false;
+
+  }, MISSION_SHOW_MS);
+
+}
+
+
+// ==========================================
+// GIF DE LIKE
+// ==========================================
+
+function showLikeGif() {
+
+  // Evita aparecer junto com Mission Passed.
+  if (isMissionAlertActive) {
+
+    clearTimeout(likeTimer);
+
+    likeTimer = setTimeout(
+      showLikeGif,
+      5000
+    );
+
+    return;
+  }
+
+  // Reinicia o GIF para reproduzir a animação.
+  likeImage.src = "./like.gif?t=" + Date.now();
+
+  likeElement.classList.add("show");
+
+  clearTimeout(likeHideTimer);
+
+  likeHideTimer = setTimeout(() => {
+
+    likeElement.classList.remove("show");
+
+    scheduleNextLike();
+
+  }, LIKE_SHOW_MS);
+
+}
+
+
+// ==========================================
+// AGENDAMENTO ALEATÓRIO DO LIKE
+// ==========================================
+
+function scheduleNextLike() {
+
+  clearTimeout(likeTimer);
+
+  const delay =
+    LIKE_MIN_DELAY_MS +
+    Math.random() *
+    (LIKE_MAX_DELAY_MS - LIKE_MIN_DELAY_MS);
+
+  console.log(
+    "Próximo GIF de Like em:",
+    Math.round(delay / 60000),
+    "minutos"
+  );
+
+  likeTimer = setTimeout(
+    showLikeGif,
+    delay
+  );
+
+}
+
+
+// ==========================================
+// ATUALIZAÇÃO DO HUD
+// ==========================================
+
+function render(data) {
+
+  const deliveries = Number(data?.deliveries ?? 0);
+  const earnings = Number(data?.earnings ?? 0);
+
+  if (!Number.isFinite(deliveries) ||
+      !Number.isFinite(earnings)) {
+
+    console.error("Dados inválidos recebidos do Firebase.");
+    return;
+
+  }
+
+  // Atualiza os valores visuais.
+
+  deliveryElement.textContent = deliveries;
+
+  earningsElement.textContent =
+    earnings.toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL"
+    });
+
+
+  // Primeira leitura: apenas inicializa os valores.
+  // Evita tocar sons quando o overlay inicia.
+
+  if (lastDeliveries === null ||
+      lastEarnings === null) {
+
+    lastDeliveries = deliveries;
+    lastEarnings = earnings;
+
+    console.log("HUD inicializado.");
+
+    return;
+  }
+
+
+  // Detecta aumentos.
+
+  const deliveryIncreased =
+    deliveries > lastDeliveries;
+
+  const earningsIncreased =
+    earnings > lastEarnings;
+
+
+  // MISSION PASSED
+
+  if (deliveryIncreased) {
+
+    showAlert();
+
+  }
+
+
+  // MONEY SOUND
+
+  if (earningsIncreased) {
+
+    // Se houve entrega junto com aumento do dinheiro,
+    // aguarda 1,2 segundo para separar os efeitos.
+
+    const delay = deliveryIncreased
+      ? MONEY_DELAY_AFTER_DELIVERY
+      : 0;
+
+    playMoneySfx(delay);
+
+  }
+
+
+  // Atualiza os últimos valores conhecidos.
+
+  lastDeliveries = deliveries;
+  lastEarnings = earnings;
+
+}
+
+
+// ==========================================
+// SINCRONIZAÇÃO FIREBASE
+// ==========================================
+
+async function syncState() {
+
+  // Impede consultas simultâneas.
+  if (isSyncing) return;
+
+  isSyncing = true;
+
+  try {
+
+    const response = await fetch(
+      DB_URL + "?t=" + Date.now(),
+      {
+        cache: "no-store"
+      }
+    );
+
+    if (!response.ok) {
+
+      throw new Error(
+        "Firebase HTTP " + response.status
+      );
+
+    }
+
+    const data = await response.json();
+
+    render(data);
+
+  } catch (error) {
+
+    console.error(
+      "Erro ao sincronizar Firebase:",
+      error
+    );
+
+  } finally {
+
+    isSyncing = false;
+
+  }
+
+}
+
+
+// ==========================================
+// INICIALIZAÇÃO
+// ==========================================
+
+console.log("GTA Delivery Overlay iniciado.");
+
+syncState();
+
+setInterval(
+  syncState,
+  SYNC_INTERVAL_MS
+);
+
+// Agenda o primeiro GIF de Like.
+scheduleNextLike();
+
+</script>
+
+</body>
+</html>
