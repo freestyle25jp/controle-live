@@ -27,8 +27,6 @@ body {
   padding: 10px;
 }
 
-/* HUD */
-
 .hud {
   position: relative;
   z-index: 2;
@@ -106,7 +104,7 @@ body {
   filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
 }
 
-/* LIKE ANIMADO */
+/* GIF DE LIKE */
 
 #like-alert {
   position: fixed;
@@ -137,8 +135,6 @@ body {
 
 <body>
 
-<!-- HUD -->
-
 <div class="hud">
 
   <div class="stat">
@@ -155,18 +151,15 @@ body {
 
 </div>
 
-<!-- MISSION PASSED -->
-
+<!-- ALERTA MISSION PASSED -->
 <div id="alert">
   <img src="./mission-passed.png" alt="Mission Passed">
 </div>
 
-<!-- LIKE ANIMADO -->
-
+<!-- ALERTA GIF LIKE -->
 <div id="like-alert">
-  <img id="like-gif" src="./like.png" alt="Deixe o like">
+  <img id="like-gif" src="./like.gif" alt="Deixe o like">
 </div>
-
 
 <script>
 
@@ -177,21 +170,37 @@ body {
 const DB_URL =
 "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
 
-// Intervalo aleatório do Like
-const LIKE_MIN_DELAY_MS = 5000;
-const LIKE_MAX_DELAY_MS = 6000;
-
-// Tempo de exibição do Like
+// GIF LIKE
+const LIKE_MIN_DELAY_MS = 4 * 60 * 1000;
+const LIKE_MAX_DELAY_MS = 9 * 60 * 1000;
 const LIKE_SHOW_MS = 6000;
 
-// Tempo do Mission Passed
+// TEMPO DO MISSION PASSED
 const MISSION_SHOW_MS = 4000;
 
-// Atraso do dinheiro após uma entrega
+// ATRASO DO MONEY QUANDO HÁ ENTREGA
 const MONEY_DELAY_AFTER_DELIVERY = 1200;
 
-// Sincronização Firebase
+// INTERVALO FIREBASE
 const SYNC_INTERVAL_MS = 1500;
+
+
+// ==========================================
+// ESTADOS
+// ==========================================
+
+let lastDeliveries = null;
+let lastEarnings = null;
+
+let alertTimer = null;
+let moneyFlashTimer = null;
+
+let likeTimer = null;
+let likeHideTimer = null;
+
+let isMissionAlertActive = false;
+let audioUnlocked = false;
+let isSyncing = false;
 
 
 // ==========================================
@@ -215,60 +224,60 @@ document.getElementById("like-gif");
 
 
 // ==========================================
-// VERIFICAÇÃO DAS IMAGENS
+// PRÉ-CARREGAMENTO DE IMAGENS
 // ==========================================
 
-document.querySelector("#alert img").addEventListener("error", () => {
+const missionImage = new Image();
+missionImage.src = "./mission-passed.png";
+
+const likePreload = new Image();
+likePreload.src = "./like.gif";
+
+missionImage.onerror = () => {
   console.error("Erro ao carregar mission-passed.png");
-});
+};
 
-likeImage.addEventListener("error", () => {
-  console.error("Erro ao carregar like.png");
-});
-
-likeImage.addEventListener("load", () => {
-  console.log("Imagem Like carregada.");
-});
-
-
-// ==========================================
-// VARIÁVEIS
-// ==========================================
-
-let lastDeliveries = null;
-let lastEarnings = null;
-
-let alertTimer = null;
-let moneyFlashTimer = null;
-let moneySfxTimer = null;
-
-let likeTimer = null;
-let likeHideTimer = null;
-
-let isMissionAlertActive = false;
-let isLikeVisible = false;
-
-let audioUnlocked = false;
-let isSyncing = false;
+likePreload.onerror = () => {
+  console.error("Erro ao carregar like.gif");
+};
 
 
 // ==========================================
 // SISTEMA DE ÁUDIO
 // ==========================================
 
+// Cada efeito possui seus próprios canais.
+// Isso permite que os sons sejam reproduzidos
+// independentemente uns dos outros.
+
+function createAudioPool(filename, quantity = 4) {
+
+  const pool = [];
+
+  for (let i = 0; i < quantity; i++) {
+
+    const audio = new Audio("./" + filename);
+
+    audio.preload = "auto";
+    audio.volume = 1;
+
+    audio.addEventListener("error", () => {
+      console.error("Erro ao carregar áudio:", filename);
+    });
+
+    pool.push(audio);
+  }
+
+  return {
+    pool: pool,
+    index: 0
+  };
+}
+
 const sounds = {
-
-  mission: new Audio("./mission-passed.mp3"),
-
-  money: new Audio("./money-soundfx.mp3")
-
+  mission: createAudioPool("mission-passed.mp3"),
+  money: createAudioPool("money-soundfx.mp3")
 };
-
-sounds.mission.preload = "auto";
-sounds.money.preload = "auto";
-
-sounds.mission.volume = 1;
-sounds.money.volume = 1;
 
 
 // ==========================================
@@ -279,118 +288,84 @@ function unlockAudio() {
 
   if (audioUnlocked) return;
 
-  const audioList = Object.values(sounds);
+  audioUnlocked = true;
 
-  const unlockPromises = audioList.map(audio => {
+  Object.values(sounds).forEach(sound => {
 
-    audio.muted = true;
+    sound.pool.forEach(audio => {
 
-    try {
+      const previousVolume = audio.volume;
 
-      const promise = audio.play();
+      audio.volume = 0;
 
-      if (!promise) {
-        audio.muted = false;
-        return Promise.resolve(false);
-      }
-
-      return promise.then(() => {
+      audio.play().then(() => {
 
         audio.pause();
         audio.currentTime = 0;
-        audio.muted = false;
-
-        return true;
+        audio.volume = previousVolume;
 
       }).catch(error => {
 
-        audio.muted = false;
+        audio.volume = previousVolume;
 
-        console.warn("Falha ao liberar áudio:", error);
-
-        return false;
+        console.warn(
+          "Não foi possível desbloquear áudio:",
+          error
+        );
 
       });
 
-    } catch (error) {
-
-      audio.muted = false;
-
-      console.warn("Erro no desbloqueio:", error);
-
-      return Promise.resolve(false);
-
-    }
+    });
 
   });
 
-  Promise.all(unlockPromises).then(results => {
-
-    audioUnlocked = results.every(Boolean);
-
-    if (audioUnlocked) {
-
-      console.log("Sistema de áudio liberado.");
-
-    } else {
-
-      console.warn("Áudio ainda não foi totalmente liberado.");
-
-    }
-
-  });
+  console.log("Sistema de áudio inicializado.");
 
 }
 
 document.addEventListener(
   "pointerdown",
   unlockAudio,
-  true
+  { once: true, capture: true }
 );
 
 document.addEventListener(
   "keydown",
   unlockAudio,
-  true
+  { once: true, capture: true }
 );
 
 
 // ==========================================
-// REPRODUÇÃO DE ÁUDIO
+// REPRODUÇÃO DOS EFEITOS SONOROS
 // ==========================================
 
 function playSfx(soundName) {
 
-  if (!audioUnlocked) {
+  const sound = sounds[soundName];
 
-    console.warn("Áudio ainda não liberado:", soundName);
-
+  if (!sound) {
+    console.error("Efeito sonoro inexistente:", soundName);
     return;
-
   }
 
-  const audio = sounds[soundName];
+  // Seleciona o próximo canal disponível.
+  const audio = sound.pool[sound.index];
 
-  if (!audio) {
-
-    console.error("Áudio não encontrado:", soundName);
-
-    return;
-
-  }
+  sound.index = (sound.index + 1) % sound.pool.length;
 
   audio.pause();
-
   audio.currentTime = 0;
+  audio.volume = 1;
 
   audio.play().then(() => {
 
-    console.log("Reproduzindo:", soundName);
+    console.log("Áudio reproduzido:", soundName);
 
   }).catch(error => {
 
     console.error(
-      "Erro ao reproduzir:",
+      "Falha ao reproduzir áudio:",
       soundName,
       error
     );
@@ -401,7 +376,7 @@ function playSfx(soundName) {
 
 
 // ==========================================
-// FLASH DO DINHEIRO
+// ANIMAÇÃO DO DINHEIRO
 // ==========================================
 
 function flashEarnings() {
@@ -424,14 +399,15 @@ function flashEarnings() {
 
 
 // ==========================================
-// ÁUDIO DO DINHEIRO
+// EFEITO SONORO DO DINHEIRO
 // ==========================================
 
 function playMoneySfx(delayMs = 0) {
 
-  clearTimeout(moneySfxTimer);
+  // Não cancela sons anteriores.
+  // Cada aumento de dinheiro terá sua reprodução.
 
-  moneySfxTimer = setTimeout(() => {
+  setTimeout(() => {
 
     flashEarnings();
 
@@ -448,25 +424,17 @@ function playMoneySfx(delayMs = 0) {
 
 function showAlert() {
 
-  if (isMissionAlertActive) return;
-
   isMissionAlertActive = true;
 
-  // Cancela o agendamento anterior do Like.
-  clearTimeout(likeTimer);
+  alertElement.classList.add("show");
 
-  // Esconde o Like durante a missão.
+  // Reproduz o áudio da missão.
+  playSfx("mission");
+
+  // Se o GIF estiver aparecendo, ele será ocultado.
   clearTimeout(likeHideTimer);
 
   likeElement.classList.remove("show");
-
-  isLikeVisible = false;
-
-  // Exibe Mission Passed.
-  alertElement.classList.add("show");
-
-  // Reproduz o áudio.
-  playSfx("mission");
 
   clearTimeout(alertTimer);
 
@@ -476,35 +444,32 @@ function showAlert() {
 
     isMissionAlertActive = false;
 
-    // Reinicia o agendamento do Like.
-    scheduleNextLike();
-
   }, MISSION_SHOW_MS);
 
 }
 
 
 // ==========================================
-// EXIBIR LIKE ANIMADO
+// GIF DE LIKE
 // ==========================================
 
 function showLikeGif() {
 
-  // Não exibe durante Mission Passed.
+  // Evita aparecer junto com Mission Passed.
   if (isMissionAlertActive) {
 
-    likeTimer = setTimeout(showLikeGif, 5000);
+    clearTimeout(likeTimer);
+
+    likeTimer = setTimeout(
+      showLikeGif,
+      5000
+    );
 
     return;
-
   }
 
-  if (isLikeVisible) return;
-
-  isLikeVisible = true;
-
-  // Reinicia a animação do PNG.
-  likeImage.src = "./like.png?t=" + Date.now();
+  // Reinicia o GIF para reproduzir a animação.
+  likeImage.src = "./like.gif?t=" + Date.now();
 
   likeElement.classList.add("show");
 
@@ -514,9 +479,6 @@ function showLikeGif() {
 
     likeElement.classList.remove("show");
 
-    isLikeVisible = false;
-
-    // Agenda a próxima aparição.
     scheduleNextLike();
 
   }, LIKE_SHOW_MS);
@@ -538,12 +500,15 @@ function scheduleNextLike() {
     (LIKE_MAX_DELAY_MS - LIKE_MIN_DELAY_MS);
 
   console.log(
-    "Próximo Like em:",
-    Math.round(delay / 60000 * 10) / 10,
+    "Próximo GIF de Like em:",
+    Math.round(delay / 60000),
     "minutos"
   );
 
-  likeTimer = setTimeout(showLikeGif, delay);
+  likeTimer = setTimeout(
+    showLikeGif,
+    delay
+  );
 
 }
 
@@ -554,24 +519,19 @@ function scheduleNextLike() {
 
 function render(data) {
 
-  const deliveries =
-    Number(data?.deliveries ?? 0);
+  const deliveries = Number(data?.deliveries ?? 0);
+  const earnings = Number(data?.earnings ?? 0);
 
-  const earnings =
-    Number(data?.earnings ?? 0);
+  if (!Number.isFinite(deliveries) ||
+      !Number.isFinite(earnings)) {
 
-  if (
-    !Number.isFinite(deliveries) ||
-    !Number.isFinite(earnings)
-  ) {
-
-    console.error("Dados inválidos do Firebase.");
-
+    console.error("Dados inválidos recebidos do Firebase.");
     return;
 
   }
 
-  // Atualiza os valores na tela.
+  // Atualiza os valores visuais.
+
   deliveryElement.textContent = deliveries;
 
   earningsElement.textContent =
@@ -581,11 +541,11 @@ function render(data) {
     });
 
 
-  // Primeira leitura sem efeitos sonoros.
-  if (
-    lastDeliveries === null ||
-    lastEarnings === null
-  ) {
+  // Primeira leitura: apenas inicializa os valores.
+  // Evita tocar sons quando o overlay inicia.
+
+  if (lastDeliveries === null ||
+      lastEarnings === null) {
 
     lastDeliveries = deliveries;
     lastEarnings = earnings;
@@ -593,11 +553,11 @@ function render(data) {
     console.log("HUD inicializado.");
 
     return;
-
   }
 
 
   // Detecta aumentos.
+
   const deliveryIncreased =
     deliveries > lastDeliveries;
 
@@ -605,7 +565,8 @@ function render(data) {
     earnings > lastEarnings;
 
 
-  // EFEITO DA ENTREGA.
+  // MISSION PASSED
+
   if (deliveryIncreased) {
 
     showAlert();
@@ -613,8 +574,12 @@ function render(data) {
   }
 
 
-  // EFEITO DO DINHEIRO.
+  // MONEY SOUND
+
   if (earningsIncreased) {
+
+    // Se houve entrega junto com aumento do dinheiro,
+    // aguarda 1,2 segundo para separar os efeitos.
 
     const delay = deliveryIncreased
       ? MONEY_DELAY_AFTER_DELIVERY
@@ -625,20 +590,21 @@ function render(data) {
   }
 
 
-  // Atualiza os valores anteriores.
-  lastDeliveries = deliveries;
+  // Atualiza os últimos valores conhecidos.
 
+  lastDeliveries = deliveries;
   lastEarnings = earnings;
 
 }
 
 
 // ==========================================
-// FIREBASE
+// SINCRONIZAÇÃO FIREBASE
 // ==========================================
 
 async function syncState() {
 
+  // Impede consultas simultâneas.
   if (isSyncing) return;
 
   isSyncing = true;
@@ -654,7 +620,9 @@ async function syncState() {
 
     if (!response.ok) {
 
-      throw new Error("HTTP " + response.status);
+      throw new Error(
+        "Firebase HTTP " + response.status
+      );
 
     }
 
@@ -664,7 +632,10 @@ async function syncState() {
 
   } catch (error) {
 
-    console.error("Erro Firebase:", error);
+    console.error(
+      "Erro ao sincronizar Firebase:",
+      error
+    );
 
   } finally {
 
@@ -683,9 +654,12 @@ console.log("GTA Delivery Overlay iniciado.");
 
 syncState();
 
-setInterval(syncState, SYNC_INTERVAL_MS);
+setInterval(
+  syncState,
+  SYNC_INTERVAL_MS
+);
 
-// Agenda a primeira aparição do Like.
+// Agenda o primeiro GIF de Like.
 scheduleNextLike();
 
 </script>
