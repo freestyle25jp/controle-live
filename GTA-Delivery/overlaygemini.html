@@ -169,7 +169,7 @@
   </div>
 
   <div id="like-alert">
-    <img id="like-gif" src="./like.gif" alt="Deixe o like">
+    <img id="like-gif" src="./like.png" alt="Deixe o like">
   </div>
 
 <script>
@@ -252,7 +252,7 @@
     const wrap = document.getElementById("like-alert");
     const img = document.getElementById("like-gif");
 
-    img.src = `./like.gif?t=${Date.now()}`;
+    img.src = `./like.png?t=${Date.now()}`;
     wrap.classList.add("show");
 
     clearTimeout(likeHideTimer);
