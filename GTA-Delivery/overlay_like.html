@@ -55,6 +55,13 @@
 
   .value.money {
     color: #00e676;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .value.money.flash {
+    color: #ffe066;
+    transform: scale(1.14);
+    text-shadow: 0 0 14px rgba(255, 224, 102, 0.9);
   }
 
   .divider {
@@ -90,7 +97,7 @@
     filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
   }
 
-  /* Alerta secundário: GIF de Like */
+  /* Alerta secundario: GIF de Like */
   #like-alert {
     position: fixed;
     right: 28px;
@@ -141,13 +148,16 @@
 <script>
   const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
 
-  // Configuração do GIF de like (em milissegundos)
+  // Configuracao do GIF de like (em milissegundos)
   const LIKE_MIN_DELAY_MS = 4 * 60 * 1000; // 4 min
   const LIKE_MAX_DELAY_MS = 9 * 60 * 1000; // 9 min
   const LIKE_SHOW_MS = 6000;               // 6 s na tela
 
   let lastDeliveries = null;
+  let lastEarnings = null;
   let alertTimer = null;
+  let moneyFlashTimer = null;
+  let moneySfxTimer = null;
   let likeTimer = null;
   let likeHideTimer = null;
   let audioUnlocked = false;
@@ -166,19 +176,38 @@
   document.addEventListener("pointerdown", unlockAudio, { once: true });
   document.addEventListener("keydown", unlockAudio, { once: true });
 
-  function playSfx() {
-    const sfx = new Audio(`./mission-passed.mp3?t=${Date.now()}`);
+  function playSfx(file, label) {
+    const sfx = new Audio(`./${file}?t=${Date.now()}`);
     sfx.volume = 1;
     sfx.play().catch((err) => {
-      console.warn("Falha ao tocar mission-passed.mp3:", err);
+      console.warn(`Falha ao tocar ${label}:`, err);
     });
+  }
+
+  function flashEarnings() {
+    const el = document.getElementById("earnings");
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+    clearTimeout(moneyFlashTimer);
+    moneyFlashTimer = setTimeout(() => {
+      el.classList.remove("flash");
+    }, 1200);
+  }
+
+  function playMoneySfx(delayMs = 0) {
+    clearTimeout(moneySfxTimer);
+    moneySfxTimer = setTimeout(() => {
+      flashEarnings();
+      playSfx("money-soundfx.mp3", "money-soundfx.mp3");
+    }, delayMs);
   }
 
   function showAlert() {
     const el = document.getElementById("alert");
     isMissionAlertActive = true;
     el.classList.add("show");
-    playSfx();
+    playSfx("mission-passed.mp3", "mission-passed.mp3");
     clearTimeout(alertTimer);
     alertTimer = setTimeout(() => {
       el.classList.remove("show");
@@ -196,7 +225,6 @@
     const wrap = document.getElementById("like-alert");
     const img = document.getElementById("like-gif");
 
-    // Reinicia o loop do GIF do início ao reaparecer
     img.src = `./like.gif?t=${Date.now()}`;
     wrap.classList.add("show");
 
@@ -221,10 +249,20 @@
     document.getElementById("earnings").textContent =
       earnings.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-    if (lastDeliveries !== null && deliveries > lastDeliveries) {
+    const deliveryIncreased = lastDeliveries !== null && deliveries > lastDeliveries;
+    const earningsIncreased = lastEarnings !== null && earnings > lastEarnings;
+
+    if (deliveryIncreased) {
       showAlert();
     }
+
+    if (earningsIncreased) {
+      // Se subiu junto com +1 entrega, espera 1,2s para nao embolar com o Mission Passed
+      playMoneySfx(deliveryIncreased ? 1200 : 0);
+    }
+
     lastDeliveries = deliveries;
+    lastEarnings = earnings;
   }
 
   async function syncState() {
