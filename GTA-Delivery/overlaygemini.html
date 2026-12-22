@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>GTA Delivery — Overlay</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+body {
+  padding: 10px;
+}
+
+/* HUD */
+
+.hud {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(15, 18, 25, 0.86);
+  border: 2px solid #00e676;
+  border-radius: 12px;
+  padding: 10px 18px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #a0aab8;
+  font-weight: 700;
+}
+
+.value {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.value.money {
+  color: #00e676;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.value.money.flash {
+  color: #ffe066;
+  transform: scale(1.14);
+  text-shadow: 0 0 14px rgba(255, 224, 102, 0.9);
+}
+
+.divider {
+  width: 1px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* MISSION PASSED */
+
+#alert {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#alert.show {
+  opacity: 1;
+  transform: scale(1);
+}
+
+#alert img {
+  max-width: 75vw;
+  max-height: 45vh;
+  width: auto;
+  height: auto;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
+}
+
+/* LIKE ANIMADO */
+
+#like-alert {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(18px) scale(0.92);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#like-alert.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+#like-alert img {
+  max-width: 280px;
+  max-height: 220px;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
+}
+</style>
+</head>
+
+<body>
+
+<!-- HUD -->
+
+<div class="hud">
+
+  <div class="stat">
+    <span class="label">Entregas</span>
+    <span class="value" id="deliveries">0</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="stat">
+    <span class="label">Ganhos</span>
+    <span class="value money" id="earnings">R$ 0,00</span>
+  </div>
+
+</div>
+
+<!-- MISSION PASSED -->
+
+<div id="alert">
+  <img src="./mission-passed.png" alt="Mission Passed">
+</div>
+
+<!-- LIKE ANIMADO -->
+
+<div id="like-alert">
+  <img id="like-gif" src="./like.png" alt="Deixe o like">
+</div>
+
+
+<script>
+
+// ==========================================
+// CONFIGURAÇÕES
+// ==========================================
+
+const DB_URL =
+"https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
+
+// Intervalo aleatório do Like (ajuste para o intervalo desejado em ms)
+const LIKE_MIN_DELAY_MS = 5000;
+const LIKE_MAX_DELAY_MS = 6000;
+
+// Tempo de exibição do Like
+const LIKE_SHOW_MS = 6000;
+
+// Tempo do Mission Passed
+const MISSION_SHOW_MS = 4000;
+
+// Atraso do dinheiro após uma entrega
+const MONEY_DELAY_AFTER_DELIVERY = 1200;
+
+// Sincronização Firebase
+const SYNC_INTERVAL_MS = 1500;
+
+
+// ==========================================
+// ELEMENTOS
+// ==========================================
+
+const deliveryElement = document.getElementById("deliveries");
+const earningsElement = document.getElementById("earnings");
+const alertElement = document.getElementById("alert");
+const likeElement = document.getElementById("like-alert");
+const likeImage = document.getElementById("like-gif");
+
+
+// ==========================================
+// VERIFICAÇÃO DAS IMAGENS
+// ==========================================
+
+document.querySelector("#alert img").addEventListener("error", () => {
+  console.error("Erro ao carregar mission-passed.png");
+});
+
+likeImage.addEventListener("error", () => {
+  console.error("Erro ao carregar like.png");
+});
+
+likeImage.addEventListener("load", () => {
+  console.log("Imagem Like carregada.");
+});
+
+
+// ==========================================
+// VARIÁVEIS
+// ==========================================
+
+let lastDeliveries = null;
+let lastEarnings = null;
+let hasInitializedHud = false;
+
+let alertTimer = null;
+let moneyFlashTimer = null;
+let moneySfxTimer = null;
+
+let likeTimer = null;
+let likeHideTimer = null;
+
+let isLikeVisible = false;
+let isSyncing = false;
+let syncTimeoutId = null;
+
+
+// ==========================================
+// SISTEMA DE ÁUDIO
+// ==========================================
+
+const sounds = {
+  mission: new Audio("./mission-passed.mp3"),
+  money: new Audio("./money-soundfx.mp3")
+};
+
+const audioUnlockedState = {
+  mission: false,
+  money: false
+};
+
+sounds.mission.preload = "auto";
+sounds.money.preload = "auto";
+sounds.mission.volume = 1;
+sounds.money.volume = 1;
+
+
+// ==========================================
+// DESBLOQUEIO DE ÁUDIO (INDEPENDENTE)
+// ==========================================
+
+async function unlockAudio() {
+  const entries = Object.entries(sounds);
+
+  await Promise.all(entries.map(async ([name, audio]) => {
+    if (audioUnlockedState[name]) return;
+
+    audio.muted = true;
+    try {
+      const promise = audio.play();
+      if (promise) {
+        await promise;
+      }
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
+      audioUnlockedState[name] = true;
+    } catch (error) {
+      audio.muted = false;
+      console.warn(`Falha ao liberar áudio (${name}):`, error);
+    }
+  }));
+
+  if (audioUnlockedState.mission && audioUnlockedState.money) {
+    console.log("Sistema de áudio liberado.");
+  }
+}
+
+document.addEventListener("pointerdown", unlockAudio, true);
+document.addEventListener("keydown", unlockAudio, true);
+
+
+// ==========================================
+// REPRODUÇÃO DE ÁUDIO
+// ==========================================
+
+function playSfx(soundName) {
+  const audio = sounds[soundName];
+
+  if (!audio) {
+    console.error("Áudio não encontrado:", soundName);
+    return;
+  }
+
+  if (!audioUnlockedState[soundName]) {
+    console.warn("Áudio ainda não liberado:", soundName);
+    return;
+  }
+
+  audio.pause();
+  audio.currentTime = 0;
+
+  audio.play().then(() => {
+    console.log("Reproduzindo:", soundName);
+  }).catch(error => {
+    console.error("Erro ao reproduzir:", soundName, error);
+  });
+}
+
+
+// ==========================================
+// FLASH DO DINHEIRO
+// ==========================================
+
+function flashEarnings() {
+  earningsElement.classList.remove("flash");
+  void earningsElement.offsetWidth;
+  earningsElement.classList.add("flash");
+
+  clearTimeout(moneyFlashTimer);
+  moneyFlashTimer = setTimeout(() => {
+    earningsElement.classList.remove("flash");
+  }, 1200);
+}
+
+
+// ==========================================
+// ÁUDIO DO DINHEIRO
+// ==========================================
+
+function playMoneySfx(delayMs = 0) {
+  clearTimeout(moneySfxTimer);
+  moneySfxTimer = setTimeout(() => {
+    flashEarnings();
+    playSfx("money");
+  }, delayMs);
+}
+
+
+// ==========================================
+// MISSION PASSED (NÃO INTERFERE NO LIKE)
+// ==========================================
+
+function showAlert() {
+  alertElement.classList.add("show");
+  playSfx("mission");
+
+  clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => {
+    alertElement.classList.remove("show");
+  }, MISSION_SHOW_MS);
+}
+
+
+// ==========================================
+// EXIBIR LIKE ANIMADO (INDEPENDENTE)
+// ==========================================
+
+function showLikeGif() {
+  clearTimeout(likeHideTimer);
+
+  likeElement.classList.add("show");
+  isLikeVisible = true;
+
+  likeHideTimer = setTimeout(() => {
+    likeElement.classList.remove("show");
+    isLikeVisible = false;
+    scheduleNextLike();
+  }, LIKE_SHOW_MS);
+}
+
+
+// ==========================================
+// AGENDAMENTO ALEATÓRIO DO LIKE
+// ==========================================
+
+function scheduleNextLike() {
+  clearTimeout(likeTimer);
+
+  const min = Math.min(LIKE_MIN_DELAY_MS, LIKE_MAX_DELAY_MS);
+  const max = Math.max(LIKE_MIN_DELAY_MS, LIKE_MAX_DELAY_MS);
+  const delay = min + Math.random() * (max - min);
+
+  console.log("Próximo Like em:", (delay / 1000).toFixed(1), "s");
+
+  likeTimer = setTimeout(showLikeGif, delay);
+}
+
+
+// ==========================================
+// ATUALIZAÇÃO DO HUD
+// ==========================================
+
+function render(data) {
+  if (!data || typeof data !== "object") {
+    console.warn("Dados do Firebase vazios ou inválidos:", data);
+    return;
+  }
+
+  const deliveries = Number(data.deliveries ?? 0);
+  const earnings = Number(data.earnings ?? 0);
+
+  if (!Number.isFinite(deliveries) || !Number.isFinite(earnings)) {
+    console.error("Dados inválidos do Firebase.");
+    return;
+  }
+
+  deliveryElement.textContent = deliveries;
+  earningsElement.textContent = earnings.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL"
+  });
+
+  if (!hasInitializedHud) {
+    lastDeliveries = deliveries;
+    lastEarnings = earnings;
+    hasInitializedHud = true;
+    console.log("HUD inicializado.");
+    return;
+  }
+
+  const deliveryIncreased = deliveries > lastDeliveries;
+  const earningsIncreased = earnings > lastEarnings;
+
+  if (deliveryIncreased) {
+    showAlert();
+  }
+
+  if (earningsIncreased) {
+    const delay = deliveryIncreased ? MONEY_DELAY_AFTER_DELIVERY : 0;
+    playMoneySfx(delay);
+  }
+
+  lastDeliveries = deliveries;
+  lastEarnings = earnings;
+}
+
+
+// ==========================================
+// FIREBASE (POLLING SEM SOBREPOSIÇÃO)
+// ==========================================
+
+async function syncState() {
+  if (isSyncing) return;
+  isSyncing = true;
+
+  try {
+    const response = await fetch(`${DB_URL}?t=${Date.now()}`, {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    render(data);
+  } catch (error) {
+    console.error("Erro Firebase:", error);
+  } finally {
+    isSyncing = false;
+    clearTimeout(syncTimeoutId);
+    syncTimeoutId = setTimeout(syncState, SYNC_INTERVAL_MS);
+  }
+}
+
+
+// ==========================================
+// INICIALIZAÇÃO
+// ==========================================
+
+console.log("GTA Delivery Overlay iniciado.");
+syncState();
+scheduleNextLike();
+
+</script>
+
+</body>
+</html>
