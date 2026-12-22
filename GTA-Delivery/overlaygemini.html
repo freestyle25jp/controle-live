@@ -121,7 +121,7 @@
     filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
   }
 
-  /* Alerta secundario: GIF de Like */
+  /* Alerta secundario: PNG animado de Like */
   #like-alert {
     position: fixed;
     right: 28px;
@@ -175,7 +175,7 @@
 <script>
   const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
 
-  // Configuracao do GIF de like (em milissegundos)
+  // Configuracao do PNG animado de like (em milissegundos)
   const LIKE_MIN_DELAY_MS = 4 * 60 * 1000; // 4 min
   const LIKE_MAX_DELAY_MS = 9 * 60 * 1000; // 9 min
   const LIKE_SHOW_MS = 6000;               // 6 s na tela
@@ -252,7 +252,9 @@
     const wrap = document.getElementById("like-alert");
     const img = document.getElementById("like-gif");
 
-    img.src = `./like.png?t=${Date.now()}`;
+    if (!img.getAttribute("src")) {
+      img.src = "./like.png";
+    }
     wrap.classList.add("show");
 
     clearTimeout(likeHideTimer);
@@ -308,6 +310,3 @@
 </script>
 </body>
 </html>
-```[cite: 11]
-
-Depois do commit e do deploy do GitHub Pages, faça `Ctrl + F5` (ou atualize o widget no PRISM Live) para quebrar o cache do `sw.js`.
