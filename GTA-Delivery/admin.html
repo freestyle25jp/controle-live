@@ -82,10 +82,8 @@
     border: 1px solid #30363d;
   }
 
-  button.minus {
-    background: #30363d;
-    border: 1px solid #f85149;
-    color: #ffb4b0;
+  button.subtract {
+    background: #9e6a03;
   }
 
   button.danger {
@@ -126,7 +124,7 @@
 
   <div class="row">
     <button onclick="addDelivery(1)">+1 Entrega</button>
-    <button class="minus" onclick="addDelivery(-1)">-1</button>
+    <button class="secondary" onclick="addDelivery(-1)">-1</button>
   </div>
 
   <div class="row">
@@ -136,14 +134,9 @@
   </div>
 
   <div class="row">
-    <button class="minus" onclick="addMoney(-7)">-R$ 7</button>
-    <button class="minus" onclick="addMoney(-10)">-R$ 10</button>
-    <button class="minus" onclick="addMoney(-15)">-R$ 15</button>
-  </div>
-
-  <div class="row">
-    <input type="text" inputmode="decimal" id="customAmount" placeholder="Ex: 5.00 ou -5.00">
-    <button class="minus" onclick="subtractCustom()">Subtrair</button>
+    <input type="text" inputmode="decimal" id="customAmount" placeholder="Ex: 12.50 ou 5">
+    <button onclick="applyCustom(1)">Somar</button>
+    <button class="subtract" onclick="applyCustom(-1)">Subtrair</button>
   </div>
 
   <div class="row">
@@ -183,10 +176,7 @@
       await fetch(DB_URL, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          deliveries: state.deliveries,
-          earnings: state.earnings
-        })
+        body: JSON.stringify(state)
       });
       document.getElementById("status").textContent = "Atualizado em tempo real";
     } catch (err) {
@@ -204,12 +194,12 @@
     pushState();
   }
 
-  function subtractCustom() {
+  function applyCustom(direction) {
     const input = document.getElementById("customAmount");
     const raw = String(input.value).trim().replace(",", ".");
-    const val = parseFloat(raw);
-    if (!isNaN(val)) {
-      addMoney(-Math.abs(val));
+    const val = Math.abs(parseFloat(raw));
+    if (!isNaN(val) && val > 0) {
+      addMoney(val * direction);
       input.value = "";
     }
   }
