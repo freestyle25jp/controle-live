@@ -1,21 +1,21 @@
 {
-  "name": "Controle Live",
-  "short_name": "Controle Live",
-  "description": "Painel remoto de entregas e ganhos para lives",
-  "start_url": "/controle-live/admin.html",
-  "scope": "/controle-live/",
+  "name": "GTA Delivery",
+  "short_name": "GTA Delivery",
+  "description": "Painel remoto de entregas e ganhos — GTA Delivery",
+  "start_url": "/controle-live/GTA-Delivery/admin.html",
+  "scope": "/controle-live/GTA-Delivery/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0d1117",
   "theme_color": "#0d1117",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "/controle-live/GTA-Delivery/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "/controle-live/GTA-Delivery/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
