@@ -142,9 +142,8 @@
   </div>
 
   <div class="row">
-    <input type="text" inputmode="decimal" id="customAmount" placeholder="Ex: 12.50 ou -5.00">
-    <button onclick="applyCustom(1)">Somar</button>
-    <button class="minus" onclick="applyCustom(-1)">Subtrair</button>
+    <input type="text" inputmode="decimal" id="customAmount" placeholder="Ex: 5.00 ou -5.00">
+    <button class="minus" onclick="subtractCustom()">Subtrair</button>
   </div>
 
   <div class="row">
@@ -205,14 +204,12 @@
     pushState();
   }
 
-  function applyCustom(multiplier) {
+  function subtractCustom() {
     const input = document.getElementById("customAmount");
     const raw = String(input.value).trim().replace(",", ".");
     const val = parseFloat(raw);
     if (!isNaN(val)) {
-      // Se o usuário já digitou "-5", respeita o sinal; senão aplica + ou - do botão
-      const delta = val < 0 && multiplier < 0 ? val : Math.abs(val) * multiplier;
-      addMoney(delta);
+      addMoney(-Math.abs(val));
       input.value = "";
     }
   }
