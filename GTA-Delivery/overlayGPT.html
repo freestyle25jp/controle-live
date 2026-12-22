@@ -157,7 +157,7 @@ body {
 </div>
 
 <div id="like-alert">
-  <img id="like-gif" src="./like.gif" alt="Deixe o like">
+  <img id="like-gif" src="./like.png" alt="Deixe o like">
 </div>
 
 <script>
@@ -220,14 +220,14 @@ const missionImage = new Image();
 missionImage.src = "./mission-passed.png";
 
 const likePreload = new Image();
-likePreload.src = "./like.gif";
+likePreload.src = "./like.png";
 
 missionImage.onerror = () => {
   console.error("Erro ao carregar mission-passed.png");
 };
 
 likePreload.onerror = () => {
-  console.error("Erro ao carregar like.gif");
+  console.error("Erro ao carregar like.png");
 };
 
 
@@ -407,7 +407,7 @@ function showLikeGif() {
 
   isLikeVisible = true;
 
-  likeImage.src = "./like.gif?t=" + Date.now();
+  likeImage.src = "./like.png?t=" + Date.now();
 
   likeElement.classList.add("show");
 
