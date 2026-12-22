@@ -82,12 +82,19 @@
     border: 1px solid #30363d;
   }
 
+  button.minus {
+    background: #30363d;
+    border: 1px solid #f85149;
+    color: #ffb4b0;
+  }
+
   button.danger {
     background: #da3633;
   }
 
   input {
     flex: 2;
+    min-width: 0;
     padding: 14px;
     font-size: 18px;
     border-radius: 10px;
@@ -119,7 +126,7 @@
 
   <div class="row">
     <button onclick="addDelivery(1)">+1 Entrega</button>
-    <button class="secondary" onclick="addDelivery(-1)">-1</button>
+    <button class="minus" onclick="addDelivery(-1)">-1</button>
   </div>
 
   <div class="row">
@@ -129,8 +136,15 @@
   </div>
 
   <div class="row">
-    <input type="number" id="customAmount" step="0.01" placeholder="Ex: 12.50">
-    <button onclick="addCustom()">Somar</button>
+    <button class="minus" onclick="addMoney(-7)">-R$ 7</button>
+    <button class="minus" onclick="addMoney(-10)">-R$ 10</button>
+    <button class="minus" onclick="addMoney(-15)">-R$ 15</button>
+  </div>
+
+  <div class="row">
+    <input type="text" inputmode="decimal" id="customAmount" placeholder="Ex: 12.50 ou -5.00">
+    <button onclick="applyCustom(1)">Somar</button>
+    <button class="minus" onclick="applyCustom(-1)">Subtrair</button>
   </div>
 
   <div class="row">
@@ -168,9 +182,12 @@
     render();
     try {
       await fetch(DB_URL, {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state)
+        body: JSON.stringify({
+          deliveries: state.deliveries,
+          earnings: state.earnings
+        })
       });
       document.getElementById("status").textContent = "Atualizado em tempo real";
     } catch (err) {
@@ -188,11 +205,14 @@
     pushState();
   }
 
-  function addCustom() {
+  function applyCustom(multiplier) {
     const input = document.getElementById("customAmount");
-    const val = parseFloat(String(input.value).replace(",", "."));
+    const raw = String(input.value).trim().replace(",", ".");
+    const val = parseFloat(raw);
     if (!isNaN(val)) {
-      addMoney(val);
+      // Se o usuário já digitou "-5", respeita o sinal; senão aplica + ou - do botão
+      const delta = val < 0 && multiplier < 0 ? val : Math.abs(val) * multiplier;
+      addMoney(delta);
       input.value = "";
     }
   }
