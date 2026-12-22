@@ -109,18 +109,18 @@ body {
 
 #like-alert {
   position: fixed;
-  right: 28px;
+  left: 50%;
   bottom: 28px;
   z-index: 9;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(18px) scale(0.92);
+  transform: translate(-50%, 18px) scale(0.92);
   transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
 #like-alert.show {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translate(-50%, 0) scale(1);
 }
 
 #like-alert img {
@@ -177,8 +177,8 @@ const DB_URL =
 "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
 
 // Intervalo aleatório do Like (ajuste para o intervalo desejado em ms)
-const LIKE_MIN_DELAY_MS = 5000;
-const LIKE_MAX_DELAY_MS = 6000;
+const LIKE_MIN_DELAY_MS = 60000;
+const LIKE_MAX_DELAY_MS = 180000;
 
 // Tempo de exibição do Like
 const LIKE_SHOW_MS = 6000;
