@@ -1,9 +1,9 @@
-const CACHE_NAME = "controle-live-v1";
+const CACHE_NAME = "gta-delivery-v2";
 const ASSETS = [
-  "/controle-live/admin.html",
-  "/controle-live/manifest.json",
-  "/controle-live/icon-192.png",
-  "/controle-live/icon-512.png"
+  "/controle-live/GTA-Delivery/admin.html",
+  "/controle-live/GTA-Delivery/manifest.json",
+  "/controle-live/GTA-Delivery/icon-192.png",
+  "/controle-live/GTA-Delivery/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
