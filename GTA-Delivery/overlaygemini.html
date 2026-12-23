@@ -267,10 +267,11 @@
   }
 
   function scheduleNextLike() {
-    clearTimeout(likeTimer);
-    const delay = LIKE_MIN_DELAY_MS + Math.random() * (LIKE_MAX_DELAY_MS - LIKE_MIN_DELAY_MS);
-    likeTimer = setTimeout(showLikeGif, delay);
-  }
+  clearTimeout(likeTimer);
+  const delay = LIKE_MIN_DELAY_MS + Math.random() * (LIKE_MAX_DELAY_MS - LIKE_MIN_DELAY_MS);
+  console.log("Próximo Like em:", (delay / 1000).toFixed(1), "s");
+  likeTimer = setTimeout(showLikeGif, delay);
+}
 
   function render(data) {
     const deliveries = Number(data?.deliveries || 0);
