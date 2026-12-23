@@ -94,6 +94,51 @@
     background: linear-gradient(180deg, rgba(236, 72, 153, 0.45), rgba(245, 158, 11, 0.75));
   }
 
+  /* Valor adicionado (+R$ 7,00) subindo e apagando */
+  #money-delta-layer {
+    position: fixed;
+    left: 16px;
+    top: 92px;
+    z-index: 6;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .money-delta {
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    color: #34f57a;
+    text-shadow: 2px 2px 0px #000000, 0 0 12px rgba(52, 245, 122, 0.45);
+    animation: deltaFloatUp 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .money-delta.negative {
+    color: #ff6b6b;
+    text-shadow: 2px 2px 0px #000000, 0 0 12px rgba(255, 107, 107, 0.45);
+  }
+
+  @keyframes deltaFloatUp {
+    0% {
+      opacity: 0;
+      transform: translateY(8px) scale(0.95);
+    }
+    18% {
+      opacity: 1;
+      transform: translateY(0px) scale(1.04);
+    }
+    75% {
+      opacity: 1;
+      transform: translateY(-20px) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-34px) scale(0.96);
+    }
+  }
+
   /* Realtime IRL: Mapa redondo + Endereço inferior esquerdo */
   #rtirl-wrap {
     position: fixed;
@@ -214,6 +259,44 @@
     transition: width 0.35s ease;
   }
 
+  /* Banner central: META BATIDA! */
+  #goal-banner {
+    position: fixed;
+    left: 50%;
+    top: 46%;
+    z-index: 11;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.82);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  #goal-banner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .goal-banner-text {
+    font-size: clamp(44px, 7vw, 88px);
+    font-weight: 950;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow:
+      0 6px 0 #000000,
+      -3px -3px 0 #000000,
+      3px -3px 0 #000000,
+      -3px 3px 0 #000000,
+      3px 3px 0 #000000,
+      0 0 28px rgba(52, 245, 122, 0.65);
+  }
+
+  .goal-banner-text span {
+    color: #34f57a;
+  }
+
   /* Alerta centralizado: Mission Passed */
   #alert {
     position: fixed;
@@ -286,6 +369,8 @@
     </div>
   </div>
 
+  <div id="money-delta-layer" aria-hidden="true"></div>
+
   <!-- Realtime IRL: Mapa redondo + Endereço -->
   <div id="rtirl-wrap">
     <div id="map" class="rtirl-map">
@@ -320,6 +405,10 @@
     </div>
   </div>
 
+  <div id="goal-banner" aria-hidden="true">
+    <div class="goal-banner-text">META <span>BATIDA!</span></div>
+  </div>
+
   <div id="alert">
     <img src="./mission-passed.png" alt="Mission Passed">
   </div>
@@ -332,16 +421,18 @@
   const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
 
   // Configuracao do PNG animado de like (em milissegundos)
-  const LIKE_MIN_DELAY_MS = 90000; // 4 min
-  const LIKE_MAX_DELAY_MS = 180000; // 9 min
-  const LIKE_SHOW_MS = 6000;               // 6 s na tela
+  const LIKE_MIN_DELAY_MS = 90000;
+  const LIKE_MAX_DELAY_MS = 180000;
+  const LIKE_SHOW_MS = 6000;
   const SYNC_INTERVAL_MS = 1500;
 
   let lastDeliveries = null;
   let lastEarnings = null;
   let hasInitializedHud = false;
+  let goalBannerShownForCycle = false;
 
   let alertTimer = null;
+  let goalBannerTimer = null;
   let moneyFlashTimer = null;
   let moneySfxTimer = null;
   let likeTimer = null;
@@ -391,6 +482,23 @@
     });
   }
 
+  function showMoneyDelta(diff) {
+    const layer = document.getElementById("money-delta-layer");
+    const absText = Math.abs(diff).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL"
+    });
+    const sign = diff >= 0 ? "+" : "-";
+    const item = document.createElement("div");
+    item.className = diff >= 0 ? "money-delta" : "money-delta negative";
+    item.textContent = `${sign}${absText}`;
+    layer.appendChild(item);
+
+    setTimeout(() => {
+      item.remove();
+    }, 1850);
+  }
+
   function flashEarnings() {
     const el = document.getElementById("earnings");
     el.classList.remove("flash");
@@ -408,6 +516,15 @@
       flashEarnings();
       playSfx("money");
     }, delayMs);
+  }
+
+  function showGoalBanner() {
+    const banner = document.getElementById("goal-banner");
+    banner.classList.add("show");
+    clearTimeout(goalBannerTimer);
+    goalBannerTimer = setTimeout(() => {
+      banner.classList.remove("show");
+    }, 4500);
   }
 
   function showAlert() {
@@ -450,6 +567,7 @@
     document.getElementById("goalText").textContent =
       `${formatBRL(earnings)} DE ${formatBRL(safeGoal)} - ${pct}%`;
     document.getElementById("goalFill").style.width = `${pct}%`;
+    return safeGoal;
   }
 
   function render(data) {
@@ -462,20 +580,41 @@
 
     document.getElementById("deliveries").textContent = deliveries;
     document.getElementById("earnings").textContent = formatBRL(earnings);
-    renderGoal(earnings, goal);
+    const safeGoal = renderGoal(earnings, goal);
+
+    if (earnings < safeGoal) {
+      goalBannerShownForCycle = false;
+    }
 
     if (!hasInitializedHud) {
       lastDeliveries = deliveries;
       lastEarnings = earnings;
+      goalBannerShownForCycle = earnings >= safeGoal;
       hasInitializedHud = true;
       return;
     }
 
     const deliveryIncreased = deliveries > lastDeliveries;
-    const earningsIncreased = earnings > lastEarnings;
+    const earningsDelta = +(earnings - lastEarnings).toFixed(2);
+    const earningsIncreased = earningsDelta > 0;
+    const earningsDecreased = earningsDelta < 0;
 
     if (deliveryIncreased) showAlert();
-    if (earningsIncreased) playMoneySfx(deliveryIncreased ? 1200 : 0);
+
+    if (earningsIncreased || earningsDecreased) {
+      showMoneyDelta(earningsDelta);
+    }
+
+    if (earningsIncreased) {
+      playMoneySfx(deliveryIncreased ? 1200 : 0);
+    }
+
+    if (earnings >= safeGoal && !goalBannerShownForCycle) {
+      goalBannerShownForCycle = true;
+      const goalDelay = deliveryIncreased ? 2600 : 0;
+      clearTimeout(goalBannerTimer);
+      goalBannerTimer = setTimeout(showGoalBanner, goalDelay);
+    }
 
     lastDeliveries = deliveries;
     lastEarnings = earnings;
