@@ -121,22 +121,24 @@
     filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
   }
 
-  /* Alerta secundario: PNG animado de Like */
-  #like-alert {
-    position: fixed;
-    right: 28px;
-    bottom: 28px;
-    z-index: 9;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(18px) scale(0.92);
-    transition: opacity 0.35s ease, transform 0.35s ease;
-  }
+/* Alerta secundario: PNG animado de Like — centralizado no meio da tela */
+#like-alert {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 18px)) scale(0.92);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
 
-  #like-alert.show {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+#like-alert.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
 
   #like-alert img {
     max-width: 280px;
