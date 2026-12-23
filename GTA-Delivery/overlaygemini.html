@@ -95,6 +95,7 @@
   }
 
   /* Realtime IRL: Mapa redondo + Endereço inferior esquerdo */
+  /* Realtime IRL: Mapa redondo + Endereço inferior esquerdo */
   #rtirl-wrap {
     position: fixed;
     left: 18px;
@@ -103,8 +104,9 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
     pointer-events: none;
+    background: transparent;
   }
 
   #map.rtirl-map {
@@ -116,40 +118,49 @@
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
     box-sizing: border-box;
     position: relative;
-    background: #141418;
+    background: transparent;
+    isolation: isolate;
   }
 
   #map.rtirl-map iframe,
   #map.rtirl-map img,
   #map.rtirl-map canvas {
-    width: 100%;
-    height: 100%;
-    border: none;
-    outline: none;
-    box-shadow: none;
-    opacity: 1;
-    visibility: visible;
+    position: absolute;
+    top: -24px;
+    left: -24px;
+    width: calc(100% + 48px);
+    height: calc(100% + 48px);
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
     display: block;
+    background: transparent !important;
   }
 
   #rtirl-address-box {
-    width: 360px;
-    max-width: 46vw;
-    height: 58px;
+    width: 420px;
+    max-width: 65vw;
+    height: 76px;
     overflow: hidden;
-    border-radius: 8px;
-    background: rgba(15, 18, 25, 0.72);
-    padding: 4px 8px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0;
+    position: relative;
   }
 
   #rtirl-address-box iframe {
-    width: 145%;
-    height: 145%;
-    border: none;
-    transform: scale(0.68);
+    width: 100%;
+    height: 100%;
+    border: none !important;
+    background: transparent !important;
+    allowtransparency: true;
+    transform: scale(0.72);
     transform-origin: top left;
     display: block;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.95));
   }
 
   /* Alerta centralizado: Mission Passed */
@@ -225,11 +236,13 @@
   </div>
 
   <!-- Realtime IRL: Mapa redondo + Endereço -->
+  <!-- Realtime IRL: Mapa redondo + Endereço -->
   <div id="rtirl-wrap">
     <div id="map" class="rtirl-map">
       <iframe
         src="https://overlays.rtirl.com/googlemaps.html?key=m0n0q5aq780zemzy&api_key=AIzaSyD1mXW9r4nWQRA8utCbIM-AYW6FeSJMzYQ&style=W3siZmVhdHVyZVR5cGUiOiJhZG1pbmlzdHJhdGl2ZSIsInN0eWxlcnMiOlt7InZpc2liaWxpdHkiOiJvZmYifV19LHsiZmVhdHVyZVR5cGUiOiJwb2kiLCJzdHlsZXJzIjpbeyJ2aXNpYmlsaXR5Ijoic2ltcGxpZmllZCJ9XX0seyJmZWF0dXJlVHlwZSI6InJvYWQiLCJlbGVtZW50VHlwZSI6ImxhYmVscyIsInN0eWxlcnMiOlt7InZpc2liaWxpdHkiOiJzaW1wbGlmaWVkIn1dfSx7ImZlYXR1cmVUeXBlIjoid2F0ZXIiLCJzdHlsZXJzIjpbeyJ2aXNpYmlsaXR5Ijoic2ltcGxpZmllZCJ9XX0seyJmZWF0dXJlVHlwZSI6InRyYW5zaXQiLCJzdHlsZXJzIjpbeyJ2aXNpYmlsaXR5Ijoic2ltcGxpZmllZCJ9XX0seyJmZWF0dXJlVHlwZSI6ImxhbmRzY2FwZSIsInN0eWxlcnMiOlt7InZpc2liaWxpdHkiOiJzaW1wbGlmaWVkIn1dfSx7ImZlYXR1cmVUeXBlIjoicm9hZC5oaWdod2F5Iiwic3R5bGVycyI6W3sidmlzaWJpbGl0eSI6Im9mZiJ9XX0seyJmZWF0dXJlVHlwZSI6InJvYWQubG9jYWwiLCJzdHlsZXJzIjpbeyJ2aXNpYmlsaXR5Ijoib24ifV19LHsiZmVhdHVyZVR5cGUiOiJyb2FkLmhpZ2h3YXkiLCJlbGVtZW50VHlwZSI6Imdlb21ldHJ5Iiwic3R5bGVycyI6W3sidmlzaWJpbGl0eSI6Im9uIn1dfSx7ImZlYXR1cmVUeXBlIjoid2F0ZXIiLCJzdHlsZXJzIjpbeyJjb2xvciI6IiM4NGFmYTMifSx7ImxpZ2h0bmVzcyI6NTJ9XX0seyJzdHlsZXJzIjpbeyJzYXR1cmF0aW9uIjotMTd9LHsiZ2FtbWEiOjAuMzZ9XX0seyJmZWF0dXJlVHlwZSI6InRyYW5zaXQubGluZSIsImVsZW1lbnRUeXBlIjoiZ2VvbWV0cnkiLCJzdHlsZXJzIjpbeyJjb2xvciI6IiMzZjUxOGMifV19XQ%3D%3D&zoom=17&indicatorStyle=eyJoZWlnaHQiOjEyLCJ3aWR0aCI6MTIsImJvcmRlclJhZGl1cyI6NTAsImJhY2tncm91bmRDb2xvciI6InJnYmEoMjA4LCAyLCAyNywgMSkifQ%3D%3D"
         title="Mapa Realtime IRL"
+        scrolling="no"
         loading="lazy"
         referrerpolicy="no-referrer-when-downgrade">
       </iframe>
@@ -239,6 +252,8 @@
       <iframe
         src="https://overlays.rtirl.com/neighborhood.html?key=m0n0q5aq780zemzy&lang=pt&format=%24%7Bdata.locality%20%3F%20data.locality.text%20%2B%20'%2C%20'%20%3A%20''%7D%24%7Bdata.place%20%3F%20data.place.text%20%2B%20'%2C%20'%20%3A%20''%7D%24%7Bdata.address%20%3F%20data.address.text%20%3A%20''%7D&css=Y29sb3I6IHJnYmEoMjU1LCAyNTUsIDI1NSwgMSk7CmZvbnQtc2l6ZTogMzBweDsKZm9udC1mYW1pbHk6IE9wZW4gU2FuczsKZm9udC13ZWlnaHQ6IG5vcm1hbDsKZm9udC1zdHlsZTogbm9ybWFsOwp0cmFuc2Zvcm06IHJvdGF0ZSgwZGVnKTsKYmFja2dyb3VuZC1jb2xvcjogcmdiYSgyNTUsIDI1NSwgMjU1LCAwKTsKYm9yZGVyLWNvbG9yOiByZ2JhKDI1NSwgMjU1LCAyNTUsIDEpOwpib3JkZXItd2lkdGg6IDBweDsKYm9yZGVyLXN0eWxlOiBzb2xpZDsKdGV4dC1hbGlnbjogbGVmdDsKYm9yZGVyLXJhZGl1czogMCUgMCUgMCUgMCU7CnBhZGRpbmc6IDBweDsKLXdlYmtpdC10ZXh0LXN0cm9rZS13aWR0aDogMHB4Owotd2Via2l0LXRleHQtc3Ryb2tlLWNvbG9yOiByZ2JhKDI1NSwgMjU1LCAyNTUsIDEpOwp0ZXh0LXNoYWRvdzogM3B4IDNweCAwcHggcmdiYSgwLCAwLCAwLCAxKQ%3D%3D&font=aHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbS9jc3MyP2ZhbWlseT1PcGVuIFNhbnMmZGlzcGxheT1zd2Fw"
         title="Endereço Realtime IRL"
+        scrolling="no"
+        allowtransparency="true"
         loading="lazy"
         referrerpolicy="no-referrer-when-downgrade">
       </iframe>
