@@ -94,18 +94,86 @@
     background: linear-gradient(180deg, rgba(236, 72, 153, 0.45), rgba(245, 158, 11, 0.75));
   }
 
-  /* Barra inferior: Meta do dia */
+  /* Realtime IRL: Mapa redondo + Endereço inferior esquerdo */
+  #rtirl-wrap {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    pointer-events: none;
+    background: transparent;
+  }
+
+  #map.rtirl-map {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 5px solid #000000;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
+    box-sizing: border-box;
+    position: relative;
+    background: transparent;
+    isolation: isolate;
+  }
+
+  #map.rtirl-map iframe,
+  #map.rtirl-map img,
+  #map.rtirl-map canvas {
+    position: absolute;
+    top: -24px;
+    left: -24px;
+    width: calc(100% + 48px);
+    height: calc(100% + 48px);
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    display: block;
+    background: transparent !important;
+  }
+
+  #rtirl-address-box {
+    width: 460px;
+    max-width: 75vw;
+    height: 112px;
+    overflow: hidden;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 0 10px 0;
+    position: relative;
+  }
+
+  #rtirl-address-box iframe {
+    width: 135%;
+    height: 135%;
+    border: none !important;
+    background: transparent !important;
+    transform: scale(0.68);
+    transform-origin: top left;
+    display: block;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.95));
+  }
+
+  /* Barra de meta centralizada na parte de baixo */
   #goal-bar {
     position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: 14px;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
     z-index: 4;
+    width: min(620px, calc(100vw - 36px));
     background: rgba(16, 19, 26, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 10px;
-    padding: 10px 14px 12px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    padding: 10px 16px 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72);
     pointer-events: none;
   }
 
@@ -173,21 +241,23 @@
     filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
   }
 
-  /* Alerta secundario: PNG animado de Like */
+  /* Alerta secundario: PNG animado de Like — centralizado na tela */
   #like-alert {
     position: fixed;
-    right: 28px;
-    bottom: 86px;
+    left: 50%;
+    top: 50%;
+    right: auto;
+    bottom: auto;
     z-index: 9;
     pointer-events: none;
     opacity: 0;
-    transform: translateY(18px) scale(0.92);
+    transform: translate(-50%, calc(-50% + 18px)) scale(0.92);
     transition: opacity 0.35s ease, transform 0.35s ease;
   }
 
   #like-alert.show {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate(-50%, -50%) scale(1);
   }
 
   #like-alert img {
@@ -216,6 +286,30 @@
     </div>
   </div>
 
+  <!-- Realtime IRL: Mapa redondo + Endereço -->
+  <div id="rtirl-wrap">
+    <div id="map" class="rtirl-map">
+      <iframe
+        src="https://overlays.rtirl.com/googlemaps.html?key=m0n0q5aq780zemzy&api_key=AIzaSyD1mXW9r4nWQRA8utCbIM-AYW6FeSJMzYQ&style=W3siZmVhdHVyZVR5cGUiOiJhZG1pbmlzdHJhdGl2ZSIsInN0eWxlcnMiOlt7InZpc2liaWxpdHkiOiJvZmYifV19LHsiZmVhdHVyZVR5cGUiOiJwb2kiLCJzdHlsZXJzIjpbeyJ2aXNpYmlsaXR5Ijoic2ltcGxpZmllZCJ9XX0seyJmZWF0dXJlVHlwZSI6InJvYWQiLCJlbGVtZW50VHlwZSI6ImxhYmVscyIsInN0eWxlcnMiOlt7InZpc2liaWxpdHkiOiJzaW1wbGlmaWVkIn1dfSx7ImZlYXR1cmVUeXBlIjoid2F0ZXIiLCJzdHlsZXJzIjpbeyJ2aXNpYmlsaXR5Ijoic2ltcGxpZmllZCJ9XX0seyJmZWF0dXJlVHlwZSI6InRyYW5zaXQiLCJzdHlsZXJzIjpbeyJ2aXNpYmlsaXR5Ijoic2ltcGxpZmllZCJ9XX0seyJmZWF0dXJlVHlwZSI6ImxhbmRzY2FwZSIsInN0eWxlcnMiOlt7InZpc2liaWxpdHkiOiJzaW1wbGlmaWVkIn1dfSx7ImZlYXR1cmVUeXBlIjoicm9hZC5oaWdod2F5Iiwic3R5bGVycyI6W3sidmlzaWJpbGl0eSI6Im9mZiJ9XX0seyJmZWF0dXJlVHlwZSI6InJvYWQubG9jYWwiLCJzdHlsZXJzIjpbeyJ2aXNpYmlsaXR5Ijoib24ifV19LHsiZmVhdHVyZVR5cGUiOiJyb2FkLmhpZ2h3YXkiLCJlbGVtZW50VHlwZSI6Imdlb21ldHJ5Iiwic3R5bGVycyI6W3sidmlzaWJpbGl0eSI6Im9uIn1dfSx7ImZlYXR1cmVUeXBlIjoid2F0ZXIiLCJzdHlsZXJzIjpbeyJjb2xvciI6IiM4NGFmYTMifSx7ImxpZ2h0bmVzcyI6NTJ9XX0seyJzdHlsZXJzIjpbeyJzYXR1cmF0aW9uIjotMTd9LHsiZ2FtbWEiOjAuMzZ9XX0seyJmZWF0dXJlVHlwZSI6InRyYW5zaXQubGluZSIsImVsZW1lbnRUeXBlIjoiZ2VvbWV0cnkiLCJzdHlsZXJzIjpbeyJjb2xvciI6IiMzZjUxOGMifV19XQ%3D%3D&zoom=17&indicatorStyle=eyJoZWlnaHQiOjEyLCJ3aWR0aCI6MTIsImJvcmRlclJhZGl1cyI6NTAsImJhY2tncm91bmRDb2xvciI6InJnYmEoMjA4LCAyLCAyNywgMSkifQ%3D%3D"
+        title="Mapa Realtime IRL"
+        scrolling="no"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade">
+      </iframe>
+    </div>
+
+    <div id="rtirl-address-box">
+      <iframe
+        src="https://overlays.rtirl.com/neighborhood.html?key=m0n0q5aq780zemzy&lang=pt&format=%24%7Bdata.locality%20%3F%20data.locality.text%20%2B%20'%2C%20'%20%3A%20''%7D%24%7Bdata.place%20%3F%20data.place.text%20%2B%20'%2C%20'%20%3A%20''%7D%24%7Bdata.address%20%3F%20data.address.text%20%3A%20''%7D&css=Y29sb3I6IHJnYmEoMjU1LCAyNTUsIDI1NSwgMSk7CmZvbnQtc2l6ZTogMzBweDsKZm9udC1mYW1pbHk6IE9wZW4gU2FuczsKZm9udC13ZWlnaHQ6IG5vcm1hbDsKZm9udC1zdHlsZTogbm9ybWFsOwp0cmFuc2Zvcm06IHJvdGF0ZSgwZGVnKTsKYmFja2dyb3VuZC1jb2xvcjogcmdiYSgyNTUsIDI1NSwgMjU1LCAwKTsKYm9yZGVyLWNvbG9yOiByZ2JhKDI1NSwgMjU1LCAyNTUsIDEpOwpib3JkZXItd2lkdGg6IDBweDsKYm9yZGVyLXN0eWxlOiBzb2xpZDsKdGV4dC1hbGlnbjogbGVmdDsKYm9yZGVyLXJhZGl1czogMCUgMCUgMCUgMCU7CnBhZGRpbmc6IDBweDsKLXdlYmtpdC10ZXh0LXN0cm9rZS13aWR0aDogMHB4Owotd2Via2l0LXRleHQtc3Ryb2tlLWNvbG9yOiByZ2JhKDI1NSwgMjU1LCAyNTUsIDEpOwp0ZXh0LXNoYWRvdzogM3B4IDNweCAwcHggcmdiYSgwLCAwLCAwLCAxKQ%3D%3D&font=aHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbS9jc3MyP2ZhbWlseT1PcGVuIFNhbnMmZGlzcGxheT1zd2Fw"
+        title="Endereço Realtime IRL"
+        scrolling="no"
+        allowtransparency="true"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade">
+      </iframe>
+    </div>
+  </div>
+
   <div id="goal-bar">
     <div class="goal-header">
       <span class="goal-title">Meta do dia</span>
@@ -238,38 +332,62 @@
   const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
 
   // Configuracao do PNG animado de like (em milissegundos)
-  const LIKE_MIN_DELAY_MS = 4 * 60 * 1000; // 4 min
-  const LIKE_MAX_DELAY_MS = 9 * 60 * 1000; // 9 min
+  const LIKE_MIN_DELAY_MS = 90000; // 4 min
+  const LIKE_MAX_DELAY_MS = 180000; // 9 min
   const LIKE_SHOW_MS = 6000;               // 6 s na tela
+  const SYNC_INTERVAL_MS = 1500;
 
   let lastDeliveries = null;
   let lastEarnings = null;
+  let hasInitializedHud = false;
+
   let alertTimer = null;
   let moneyFlashTimer = null;
   let moneySfxTimer = null;
   let likeTimer = null;
   let likeHideTimer = null;
-  let audioUnlocked = false;
+  let syncTimeoutId = null;
+
+  let isSyncing = false;
   let isMissionAlertActive = false;
 
-  function unlockAudio() {
-    if (audioUnlocked) return;
-    const probe = new Audio("./mission-passed.mp3");
-    probe.volume = 0;
-    probe.play().then(() => {
-      probe.pause();
-      audioUnlocked = true;
-    }).catch(() => {});
+  const sounds = {
+    mission: new Audio("./mission-passed.mp3"),
+    money: new Audio("./money-soundfx.mp3")
+  };
+  const audioUnlockedState = { mission: false, money: false };
+
+  sounds.mission.preload = "auto";
+  sounds.money.preload = "auto";
+
+  async function unlockAudio() {
+    await Promise.all(Object.entries(sounds).map(async ([name, audio]) => {
+      if (audioUnlockedState[name]) return;
+      audio.muted = true;
+      try {
+        const promise = audio.play();
+        if (promise) await promise;
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+        audioUnlockedState[name] = true;
+      } catch (err) {
+        audio.muted = false;
+        console.warn(`Falha ao liberar áudio (${name}):`, err);
+      }
+    }));
   }
 
-  document.addEventListener("pointerdown", unlockAudio, { once: true });
-  document.addEventListener("keydown", unlockAudio, { once: true });
+  document.addEventListener("pointerdown", unlockAudio, true);
+  document.addEventListener("keydown", unlockAudio, true);
 
-  function playSfx(file, label) {
-    const sfx = new Audio(`./${file}?t=${Date.now()}`);
-    sfx.volume = 1;
-    sfx.play().catch((err) => {
-      console.warn(`Falha ao tocar ${label}:`, err);
+  function playSfx(soundName) {
+    const audio = sounds[soundName];
+    if (!audio || !audioUnlockedState[soundName]) return;
+    audio.pause();
+    audio.currentTime = 0;
+    audio.play().catch((err) => {
+      console.warn(`Falha ao tocar ${soundName}:`, err);
     });
   }
 
@@ -288,7 +406,7 @@
     clearTimeout(moneySfxTimer);
     moneySfxTimer = setTimeout(() => {
       flashEarnings();
-      playSfx("money-soundfx.mp3", "money-soundfx.mp3");
+      playSfx("money");
     }, delayMs);
   }
 
@@ -296,7 +414,7 @@
     const el = document.getElementById("alert");
     isMissionAlertActive = true;
     el.classList.add("show");
-    playSfx("mission-passed.mp3", "mission-passed.mp3");
+    playSfx("mission");
     clearTimeout(alertTimer);
     alertTimer = setTimeout(() => {
       el.classList.remove("show");
@@ -305,18 +423,7 @@
   }
 
   function showLikeGif() {
-    if (isMissionAlertActive) {
-      clearTimeout(likeTimer);
-      likeTimer = setTimeout(showLikeGif, 5000);
-      return;
-    }
-
     const wrap = document.getElementById("like-alert");
-    const img = document.getElementById("like-gif");
-
-    if (!img.getAttribute("src")) {
-      img.src = "./like.png";
-    }
     wrap.classList.add("show");
 
     clearTimeout(likeHideTimer);
@@ -329,6 +436,7 @@
   function scheduleNextLike() {
     clearTimeout(likeTimer);
     const delay = LIKE_MIN_DELAY_MS + Math.random() * (LIKE_MAX_DELAY_MS - LIKE_MIN_DELAY_MS);
+    console.log("Próximo Like em:", (delay / 1000).toFixed(1), "s");
     likeTimer = setTimeout(showLikeGif, delay);
   }
 
@@ -345,30 +453,37 @@
   }
 
   function render(data) {
-    const deliveries = Number(data?.deliveries || 0);
-    const earnings = Number(data?.earnings || 0);
-    const goal = Number(data?.goal);
+    if (!data || typeof data !== "object") return;
+
+    const deliveries = Number(data.deliveries ?? 0);
+    const earnings = Number(data.earnings ?? 0);
+    const goal = Number(data.goal);
+    if (!Number.isFinite(deliveries) || !Number.isFinite(earnings)) return;
 
     document.getElementById("deliveries").textContent = deliveries;
     document.getElementById("earnings").textContent = formatBRL(earnings);
     renderGoal(earnings, goal);
 
-    const deliveryIncreased = lastDeliveries !== null && deliveries > lastDeliveries;
-    const earningsIncreased = lastEarnings !== null && earnings > lastEarnings;
-
-    if (deliveryIncreased) {
-      showAlert();
+    if (!hasInitializedHud) {
+      lastDeliveries = deliveries;
+      lastEarnings = earnings;
+      hasInitializedHud = true;
+      return;
     }
 
-    if (earningsIncreased) {
-      playMoneySfx(deliveryIncreased ? 1200 : 0);
-    }
+    const deliveryIncreased = deliveries > lastDeliveries;
+    const earningsIncreased = earnings > lastEarnings;
+
+    if (deliveryIncreased) showAlert();
+    if (earningsIncreased) playMoneySfx(deliveryIncreased ? 1200 : 0);
 
     lastDeliveries = deliveries;
     lastEarnings = earnings;
   }
 
   async function syncState() {
+    if (isSyncing) return;
+    isSyncing = true;
     try {
       const res = await fetch(`${DB_URL}?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) return;
@@ -376,15 +491,15 @@
       render(data);
     } catch (err) {
       console.error("Erro ao sincronizar overlay:", err);
+    } finally {
+      isSyncing = false;
+      clearTimeout(syncTimeoutId);
+      syncTimeoutId = setTimeout(syncState, SYNC_INTERVAL_MS);
     }
   }
 
   syncState();
-  setInterval(syncState, 1500);
   scheduleNextLike();
 </script>
 </body>
 </html>
-```[cite: 11, 12]
-
-Subi o `#like-alert` para `bottom: 86px` para ele não encostar na barra inferior da meta quando aparecer. Depois de testar a Parte 1, partimos para a **Parte 2** (média por entrega, falta pra meta e cronômetro de turno).
