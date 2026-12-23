@@ -474,7 +474,6 @@
 
   function playSfx(soundName) {
     const audio = sounds[soundName];
-    if (!audio || !audioUnlockedState[soundName]) return;
     audio.pause();
     audio.currentTime = 0;
     audio.play().catch((err) => {
