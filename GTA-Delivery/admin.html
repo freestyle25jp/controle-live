@@ -138,6 +138,36 @@
     cursor: pointer;
   }
 
+  .metrics-box {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+    color: #c9d1d9;
+  }
+
+  .metrics-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .metrics-box strong {
+    color: #ffffff;
+    font-weight: 800;
+  }
+
+  .goal-hit {
+    color: #00e676;
+    font-weight: 900;
+  }
+
   .status {
     margin-top: 10px;
     font-size: 13px;
@@ -188,27 +218,73 @@
     <button class="danger" onclick="resetAll()">Zerar Turno</button>
   </div>
 
+  <div class="metrics-box">
+    <div class="metrics-row">
+      <span>Média por entrega: <strong id="avgPerDelivery">R$ 0,00</strong></span>
+      <span>Falta pra meta: <strong id="remainingGoal">R$ 270,00</strong></span>
+    </div>
+    <div class="metrics-row">
+      <span>Turno: <strong id="shiftTimer">00:00:00</strong></span>
+    </div>
+  </div>
+
   <div class="status" id="status">Ligando ao Firebase...</div>
 
 <script>
   const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/GTA-Delivery.json";
-  let state = { deliveries: 0, earnings: 0, goal: 270 };
+  const SHIFT_STORAGE_KEY = "gta_delivery_shift_start";
+
+  let state = { deliveries: 0, earnings: 0, goal: 270, shiftStart: null };
   let goalSaveTimer = null;
+
+  function formatBRL(val) {
+    return val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
 
   function formatGoalLabel(goal) {
     const hasCents = Math.round(goal * 100) % 100 !== 0;
     return hasCents
-      ? goal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+      ? formatBRL(goal)
       : `R$ ${goal.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`;
+  }
+
+  function formatElapsed(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+    const s = String(totalSec % 60).padStart(2, "0");
+    return `${h}:${m}:${s}`;
+  }
+
+  function renderMetrics() {
+    const avg = state.deliveries > 0 ? state.earnings / state.deliveries : 0;
+    document.getElementById("avgPerDelivery").textContent = formatBRL(avg);
+
+    const remainingEl = document.getElementById("remainingGoal");
+    const remaining = state.goal - state.earnings;
+    if (remaining <= 0) {
+      remainingEl.textContent = "Meta batida!";
+      remainingEl.className = "goal-hit";
+    } else {
+      remainingEl.textContent = formatBRL(remaining);
+      remainingEl.className = "";
+    }
+  }
+
+  function renderShiftTimer() {
+    const start = Number(state.shiftStart);
+    const elapsed = Number.isFinite(start) && start > 0 ? Date.now() - start : 0;
+    document.getElementById("shiftTimer").textContent = formatElapsed(elapsed);
   }
 
   function render() {
     document.getElementById("deliveries").textContent = state.deliveries;
-    document.getElementById("earnings").textContent =
-      state.earnings.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    document.getElementById("earnings").textContent = formatBRL(state.earnings);
     document.getElementById("goalLabel").textContent = `Meta do dia: ${formatGoalLabel(state.goal)}`;
     document.getElementById("goalInput").value = state.goal;
     document.getElementById("goalSlider").value = Math.min(1000, Math.max(50, state.goal));
+    renderMetrics();
+    renderShiftTimer();
   }
 
   async function loadInitial() {
@@ -220,6 +296,20 @@
         state.earnings = Number(data.earnings || 0);
         const loadedGoal = Number(data.goal);
         state.goal = Number.isFinite(loadedGoal) && loadedGoal > 0 ? loadedGoal : 270;
+
+        const dbStart = Number(data.shiftStart);
+        const localStart = Number(localStorage.getItem(SHIFT_STORAGE_KEY));
+        if (Number.isFinite(dbStart) && dbStart > 0) {
+          state.shiftStart = dbStart;
+          localStorage.setItem(SHIFT_STORAGE_KEY, String(dbStart));
+        } else if (Number.isFinite(localStart) && localStart > 0) {
+          state.shiftStart = localStart;
+          pushState({ shiftStart: localStart });
+        } else if (state.deliveries > 0 || state.earnings > 0) {
+          state.shiftStart = Date.now();
+          localStorage.setItem(SHIFT_STORAGE_KEY, String(state.shiftStart));
+          pushState({ shiftStart: state.shiftStart });
+        }
       }
       render();
       document.getElementById("status").textContent = "Sincronizado (GTA Delivery)";
@@ -242,14 +332,23 @@
     }
   }
 
+  function ensureShiftStarted() {
+    if (!state.shiftStart) {
+      state.shiftStart = Date.now();
+      localStorage.setItem(SHIFT_STORAGE_KEY, String(state.shiftStart));
+      return { shiftStart: state.shiftStart };
+    }
+    return {};
+  }
+
   function addDelivery(n) {
     state.deliveries = Math.max(0, state.deliveries + n);
-    pushState({ deliveries: state.deliveries });
+    pushState({ deliveries: state.deliveries, ...ensureShiftStarted() });
   }
 
   function addMoney(val) {
     state.earnings = Math.max(0, +(state.earnings + val).toFixed(2));
-    pushState({ earnings: state.earnings });
+    pushState({ earnings: state.earnings, ...ensureShiftStarted() });
   }
 
   function applyCustom(direction) {
@@ -266,8 +365,7 @@
     const parsed = parseFloat(String(newGoal).replace(",", "."));
     if (!Number.isFinite(parsed) || parsed <= 0) return;
     state.goal = +parsed.toFixed(2);
-    document.getElementById("goalLabel").textContent = `Meta do dia: ${formatGoalLabel(state.goal)}`;
-    document.getElementById("goalSlider").value = Math.min(1000, Math.max(50, state.goal));
+    render();
 
     clearTimeout(goalSaveTimer);
     goalSaveTimer = setTimeout(() => {
@@ -285,14 +383,17 @@
   });
 
   function resetAll() {
-    if (confirm("Zerar entregas e ganhos do turno?")) {
+    if (confirm("Zerar entregas, ganhos e cronômetro do turno?")) {
       state.deliveries = 0;
       state.earnings = 0;
-      pushState({ deliveries: 0, earnings: 0 });
+      state.shiftStart = null;
+      localStorage.removeItem(SHIFT_STORAGE_KEY);
+      pushState({ deliveries: 0, earnings: 0, shiftStart: null });
     }
   }
 
   loadInitial();
+  setInterval(renderShiftTimer, 1000);
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
