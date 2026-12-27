@@ -117,6 +117,44 @@
     background: linear-gradient(90deg, #00e676 0%, #34f57a 100%);
     transition: width 0.35s ease;
   }
+
+  /* Banner central: META BATIDA! */
+  #goal-banner {
+    position: fixed;
+    left: 50%;
+    top: 46%;
+    z-index: 11;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.82);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  #goal-banner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .goal-banner-text {
+    font-size: clamp(40px, 7vw, 84px);
+    font-weight: 950;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow:
+      0 6px 0 #000000,
+      -3px -3px 0 #000000,
+      3px -3px 0 #000000,
+      -3px 3px 0 #000000,
+      3px 3px 0 #000000,
+      0 0 28px rgba(0, 230, 118, 0.7);
+  }
+
+  .goal-banner-text span {
+    color: #00e676;
+  }
 </style>
 </head>
 <body>
@@ -144,8 +182,16 @@
     </div>
   </div>
 
+  <div id="goal-banner" aria-hidden="true">
+    <div class="goal-banner-text">META <span>BATIDA!</span></div>
+  </div>
+
 <script>
   const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/3f-fagner.json";
+
+  let hasInitialized = false;
+  let goalBannerShownForCycle = false;
+  let goalBannerTimer = null;
 
   function formatBRL(val) {
     return val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -157,6 +203,16 @@
     document.getElementById("goalText").textContent =
       `${formatBRL(earnings)} DE ${formatBRL(safeGoal)} - ${pct}%`;
     document.getElementById("goalFill").style.width = `${pct}%`;
+    return safeGoal;
+  }
+
+  function showGoalBanner() {
+    const banner = document.getElementById("goal-banner");
+    banner.classList.add("show");
+    clearTimeout(goalBannerTimer);
+    goalBannerTimer = setTimeout(() => {
+      banner.classList.remove("show");
+    }, 4500);
   }
 
   function render(data) {
@@ -166,7 +222,22 @@
 
     document.getElementById("deliveries").textContent = deliveries;
     document.getElementById("earnings").textContent = formatBRL(earnings);
-    renderGoal(earnings, goal);
+    const safeGoal = renderGoal(earnings, goal);
+
+    if (earnings < safeGoal) {
+      goalBannerShownForCycle = false;
+    }
+
+    if (!hasInitialized) {
+      goalBannerShownForCycle = earnings >= safeGoal;
+      hasInitialized = true;
+      return;
+    }
+
+    if (earnings >= safeGoal && !goalBannerShownForCycle) {
+      goalBannerShownForCycle = true;
+      showGoalBanner();
+    }
   }
 
   async function syncState() {
