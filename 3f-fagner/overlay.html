@@ -118,11 +118,71 @@
     transition: width 0.35s ease;
   }
 
+  /* Valor adicionado subindo e apagando no meio da tela (teste) */
+  #money-delta-layer {
+    position: fixed;
+    left: 50%;
+    top: 56%;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .money-delta {
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 950;
+    letter-spacing: 0.6px;
+    color: #34f57a;
+    text-shadow:
+      0 4px 0 #000000,
+      -2px -2px 0 #000000,
+      2px -2px 0 #000000,
+      -2px 2px 0 #000000,
+      2px 2px 0 #000000,
+      0 0 18px rgba(52, 245, 122, 0.55);
+    animation: deltaFloatCenter 1.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    white-space: nowrap;
+  }
+
+  .money-delta.negative {
+    color: #ff6b6b;
+    text-shadow:
+      0 4px 0 #000000,
+      -2px -2px 0 #000000,
+      2px -2px 0 #000000,
+      -2px 2px 0 #000000,
+      2px 2px 0 #000000,
+      0 0 18px rgba(255, 107, 107, 0.55);
+  }
+
+  @keyframes deltaFloatCenter {
+    0% {
+      opacity: 0;
+      transform: translateY(14px) scale(0.92);
+    }
+    18% {
+      opacity: 1;
+      transform: translateY(0px) scale(1.06);
+    }
+    75% {
+      opacity: 1;
+      transform: translateY(-28px) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-48px) scale(0.95);
+    }
+  }
+
   /* Banner central: META BATIDA! */
   #goal-banner {
     position: fixed;
     left: 50%;
-    top: 46%;
+    top: 42%;
     z-index: 11;
     pointer-events: none;
     opacity: 0;
@@ -182,6 +242,8 @@
     </div>
   </div>
 
+  <div id="money-delta-layer" aria-hidden="true"></div>
+
   <div id="goal-banner" aria-hidden="true">
     <div class="goal-banner-text">META <span>BATIDA!</span></div>
   </div>
@@ -190,6 +252,7 @@
   const DB_URL = "https://controle-live-default-rtdb.firebaseio.com/salas/3f-fagner.json";
 
   let hasInitialized = false;
+  let lastEarnings = null;
   let goalBannerShownForCycle = false;
   let goalBannerTimer = null;
 
@@ -204,6 +267,20 @@
       `${formatBRL(earnings)} DE ${formatBRL(safeGoal)} - ${pct}%`;
     document.getElementById("goalFill").style.width = `${pct}%`;
     return safeGoal;
+  }
+
+  function showMoneyDelta(diff) {
+    const layer = document.getElementById("money-delta-layer");
+    const absText = formatBRL(Math.abs(diff));
+    const sign = diff >= 0 ? "+" : "-";
+    const item = document.createElement("div");
+    item.className = diff >= 0 ? "money-delta" : "money-delta negative";
+    item.textContent = `${sign}${absText}`;
+    layer.appendChild(item);
+
+    setTimeout(() => {
+      item.remove();
+    }, 1950);
   }
 
   function showGoalBanner() {
@@ -229,15 +306,25 @@
     }
 
     if (!hasInitialized) {
+      lastEarnings = earnings;
       goalBannerShownForCycle = earnings >= safeGoal;
       hasInitialized = true;
       return;
     }
 
+    const earningsDelta = +(earnings - lastEarnings).toFixed(2);
+    if (earningsDelta !== 0) {
+      showMoneyDelta(earningsDelta);
+    }
+
     if (earnings >= safeGoal && !goalBannerShownForCycle) {
       goalBannerShownForCycle = true;
-      showGoalBanner();
+      const delayMs = earningsDelta !== 0 ? 1100 : 0;
+      clearTimeout(goalBannerTimer);
+      goalBannerTimer = setTimeout(showGoalBanner, delayMs);
     }
+
+    lastEarnings = earnings;
   }
 
   async function syncState() {
