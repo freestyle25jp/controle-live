@@ -62,6 +62,13 @@
 
   .value.money {
     color: #00e676;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .value.money.flash {
+    color: #ffe066;
+    transform: scale(1.12);
+    text-shadow: 0 0 12px rgba(255, 224, 102, 0.85);
   }
 
   .divider {
@@ -255,6 +262,11 @@
   let lastEarnings = null;
   let goalBannerShownForCycle = false;
   let goalBannerTimer = null;
+  let moneyFlashTimer = null;
+
+  const moneyAudio = new Audio("./money-soundfx.mp3");
+  moneyAudio.preload = "auto";
+  moneyAudio.volume = 1;
 
   function formatBRL(val) {
     return val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -267,6 +279,26 @@
       `${formatBRL(earnings)} DE ${formatBRL(safeGoal)} - ${pct}%`;
     document.getElementById("goalFill").style.width = `${pct}%`;
     return safeGoal;
+  }
+
+  function flashEarnings() {
+    const el = document.getElementById("earnings");
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+    clearTimeout(moneyFlashTimer);
+    moneyFlashTimer = setTimeout(() => {
+      el.classList.remove("flash");
+    }, 1200);
+  }
+
+  function playMoneySfx() {
+    flashEarnings();
+    const sfx = new Audio(`./money-soundfx.mp3?t=${Date.now()}`);
+    sfx.volume = 1;
+    sfx.play().catch((err) => {
+      console.warn("Falha ao tocar money-soundfx.mp3:", err);
+    });
   }
 
   function showMoneyDelta(diff) {
@@ -317,9 +349,13 @@
       showMoneyDelta(earningsDelta);
     }
 
+    if (earningsDelta > 0) {
+      playMoneySfx();
+    }
+
     if (earnings >= safeGoal && !goalBannerShownForCycle) {
       goalBannerShownForCycle = true;
-      const delayMs = earningsDelta !== 0 ? 1100 : 0;
+      const delayMs = earningsDelta > 0 ? 1100 : 0;
       clearTimeout(goalBannerTimer);
       goalBannerTimer = setTimeout(showGoalBanner, delayMs);
     }
